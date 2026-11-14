@@ -117,7 +117,7 @@ function wireExamples(form, saveDraft) {
 
 function draftFrom(fields) {
   return {
-    title: fields.get('title'),
+    title: '你有多懂我？',
     author: fields.get('author'),
     questions: Array.from({ length: 10 }, (_, index) => {
       const n = index + 1;
@@ -136,8 +136,7 @@ function home() {
   show('<section class="hero"><div class="hero-copy"><p class="eyebrow">平安夜，来测测默契</p><h1>圣诞默契局</h1>' +
     '<p>出十道题，看看谁最懂你。</p><a class="button" href="#editor">开始出题 <span aria-hidden="true">→</span></a></div></section>' +
     '<section class="editor game-shell" id="editor" hidden><header class="game-top"><h1 tabindex="-1">布置默契挑战</h1><div id="editor-progress"></div></header>' +
-    '<form novalidate><div class="card fields game-card"><label class="field">你的昵称<input name="author" maxlength="24" required placeholder="朋友怎么称呼你？" value="' + escape(draft.author) +
-    '"></label><label class="field">问卷标题<input name="title" maxlength="50" required value="' + escape(draft.title ?? '你有多懂我？') +
+    '<form novalidate><div class="card game-card" id="editor-setup"><label class="field">你的昵称<input name="author" maxlength="24" required placeholder="朋友怎么称呼你？" value="' + escape(draft.author) +
     '"></label></div>' + Array.from({ length: 10 }, (_, i) => editorQuestion(i, draft.questions?.[i])).join('') +
     errorSlot + '<div class="actions game-actions"><button class="button secondary" type="button" id="editor-back" hidden>上一关</button>' +
     '<button class="button" type="submit">开始布置</button></div></form></section>');
@@ -145,7 +144,7 @@ function home() {
   const hero = app.querySelector('.hero');
   const progress = editor.querySelector('#editor-progress');
   const form = app.querySelector('form');
-  const panels = [form.querySelector('.fields'), ...form.querySelectorAll('.editor-question')];
+  const panels = [form.querySelector('#editor-setup'), ...form.querySelectorAll('.editor-question')];
   const back = form.querySelector('#editor-back');
   const next = form.querySelector('[type=submit]');
   let current = Number.isInteger(draft.step) && draft.step >= 0 && draft.step < panels.length ? draft.step : 0;

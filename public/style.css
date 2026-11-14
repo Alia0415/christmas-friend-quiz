@@ -44,7 +44,7 @@ h3,p{margin:0}
 .narrow{max-width:660px;margin-top:24px}
 .muted{color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,4vw,27px);margin:0 0 14px;box-shadow:0 8px 24px #050a131f;min-width:0}
-.fields,.choices{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:13px}
 .field{display:grid;gap:6px;font-weight:700;font-size:14px;min-width:0}
 input:not([type=radio]){width:100%;min-width:0;border:1px solid #46556b;background:#0e1725;color:var(--ink);padding:10px 12px;border-radius:8px;min-height:46px}
 input::placeholder{color:#a2aec0;opacity:1}
@@ -134,7 +134,7 @@ footer span{color:var(--gold)}
  .hero h1{font-size:clamp(2.5rem,11vw,3.55rem)}
  .eyebrow{margin-bottom:8px}
  .hero p:not(.eyebrow){margin:10px 0 17px;font-size:15px}
- .fields,.choices{grid-template-columns:1fr}
+ .choices{grid-template-columns:1fr}
  .editor{margin-top:32px}
  .narrow{margin-top:12px}
  .quiz-heading{min-height:145px}
