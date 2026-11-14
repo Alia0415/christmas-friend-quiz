@@ -60,24 +60,30 @@ function wireForm(form, handler) {
 
 function show(html) {
   app.innerHTML = html;
-  window.scrollTo(0, 0);
-  const heading = app.querySelector('h1');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  const heading = app.querySelector('.prompt') || app.querySelector('h1');
   if (heading) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
 }
 
+function starTrack(index) {
+  return '<p class="level-label">第 ' + (index + 1) + ' / 10 关</p><div class="star-track" aria-hidden="true">' +
+    Array.from({ length: 10 }, (_, i) => '<span class="' + (i < index ? 'lit' : i === index ? 'current' : '') + '">' +
+      (i <= index ? '✦' : '✧') + '</span>').join('') + '</div>';
+}
+
 function editorQuestion(index, question = {}) {
   const n = index + 1;
   const isChoice = index < 8;
-  return '<fieldset class="card editor-question"><legend>第 ' + n + ' 题<span class="tag">' + (isChoice ? '四选一' : '填空题') + '</span></legend>' +
+  return '<fieldset hidden class="card editor-question game-card"><legend>' + (isChoice ? '四选一' : '填空题') + '</legend>' +
     (isChoice ? '<div class="example-picker"><select data-example aria-label="第 ' + n + ' 题的示例题">' +
       '<option value="">选择示例题</option>' + exampleOptions + '</select>' +
       '<button class="button secondary" type="button" data-apply-example="' + n + '" disabled>填入此题</button></div>' : '') +
     '<label class="field">题目<input required maxlength="160" name="q' + n + '" value="' + escape(question.prompt) + '" placeholder="写下这个问题"></label>' +
     (isChoice
-      ? '<p class="hint">填写四个选项，勾选你的答案。</p><div class="choices options">' + letters.map((letter, i) =>
+      ? '<p class="hint">填写四个选项，再点选正确答案的字母。</p><div class="choices options">' + letters.map((letter, i) =>
         '<div class="option"><input required type="radio" name="key' + n + '" value="' + i + '" aria-label="选项 ' + letter + ' 为正确答案"' +
         (i === question.answer ? ' checked' : '') + '><span aria-hidden="true">' + letter + '</span><input required maxlength="80" name="q' + n + 'o' + i +
         '" aria-label="选项 ' + letter + '" placeholder="选项 ' + letter + '" value="' + escape(question.options?.[i]) + '"></div>').join('') + '</div>'
@@ -128,18 +134,77 @@ function draftFrom(fields) {
 function home() {
   const draft = read('christmas-draft', {});
   show('<section class="hero"><div class="hero-copy"><p class="eyebrow">平安夜，来测测默契</p><h1>圣诞默契局</h1>' +
-    '<p>出十道题，看看谁最懂你。</p><a class="button" href="#editor">开始出题 <span aria-hidden="true">↓</span></a></div></section>' +
-    '<section class="editor" id="editor"><div class="section-heading"><div><h2>创建我的问卷</h2><p>8 道四选一 · 2 道填空</p></div></div>' +
-    '<form><div class="card fields"><label class="field">你的昵称<input name="author" maxlength="24" required placeholder="朋友怎么称呼你？" value="' + escape(draft.author) +
+    '<p>出十道题，看看谁最懂你。</p><a class="button" href="#editor">开始出题 <span aria-hidden="true">→</span></a></div></section>' +
+    '<section class="editor game-shell" id="editor" hidden><header class="game-top"><h1 tabindex="-1">布置默契挑战</h1><div id="editor-progress"></div></header>' +
+    '<form novalidate><div class="card fields game-card"><label class="field">你的昵称<input name="author" maxlength="24" required placeholder="朋友怎么称呼你？" value="' + escape(draft.author) +
     '"></label><label class="field">问卷标题<input name="title" maxlength="50" required value="' + escape(draft.title ?? '你有多懂我？') +
     '"></label></div>' + Array.from({ length: 10 }, (_, i) => editorQuestion(i, draft.questions?.[i])).join('') +
-    errorSlot + '<button class="button" type="submit">发布并生成邀请链接</button></form></section>');
+    errorSlot + '<div class="actions game-actions"><button class="button secondary" type="button" id="editor-back" hidden>上一关</button>' +
+    '<button class="button" type="submit">开始布置</button></div></form></section>');
+  const editor = app.querySelector('#editor');
+  const hero = app.querySelector('.hero');
+  const progress = editor.querySelector('#editor-progress');
   const form = app.querySelector('form');
-  const saveDraft = () => save('christmas-draft', draftFrom(new FormData(form)));
+  const panels = [form.querySelector('.fields'), ...form.querySelectorAll('.editor-question')];
+  const back = form.querySelector('#editor-back');
+  const next = form.querySelector('[type=submit]');
+  let current = Number.isInteger(draft.step) && draft.step >= 0 && draft.step < panels.length ? draft.step : 0;
+  const saveDraft = () => save('christmas-draft', { ...draftFrom(new FormData(form)), step: current });
+
+  function go(index) {
+    current = index;
+    panels.forEach((panel, i) => { panel.hidden = i !== index; });
+    progress.innerHTML = index ? starTrack(index - 1) : '<p class="muted">8 道四选一 · 2 道填空</p>';
+    back.hidden = index === 0;
+    back.textContent = index === 1 ? '返回设置' : '上一关';
+    next.textContent = index === 10 ? '生成邀请链接 ✦' : index ? '下一关 →' : '开始布置 →';
+    form.querySelector('.error').textContent = '';
+    saveDraft();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    editor.querySelector('h1').focus({ preventScroll: true });
+  }
+
+  function openEditor() {
+    const editing = location.hash === '#editor';
+    hero.hidden = editing;
+    editor.hidden = !editing;
+    if (editing) go(current);
+  }
+
+  window.addEventListener('hashchange', () => {
+    if (editor.isConnected) openEditor();
+  });
+  openEditor();
+  back.addEventListener('click', () => { if (!next.disabled) go(current - 1); });
   form.addEventListener('input', saveDraft);
   wireExamples(form, saveDraft);
   wireForm(form, async (fields) => {
-    const quiz = await api('', { body: draftFrom(fields) });
+    const data = draftFrom(fields);
+    function validate(index) {
+      const invalid = [...panels[index].querySelectorAll('input')].find((input) =>
+        !input.validity.valid || (input.type !== 'radio' && !input.value.trim()));
+      if (invalid) {
+        if (current !== index) go(index);
+        invalid.focus();
+        if (invalid.type === 'radio') throw new Error('请选择这道题的正确答案。');
+        if (invalid.validity.valid) throw new Error('请填写完整内容。');
+        invalid.reportValidity();
+        return false;
+      }
+      const options = data.questions[index - 1]?.options;
+      if (options?.length && new Set(options.map((option) =>
+        option.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase())).size !== 4) {
+        if (current !== index) go(index);
+        throw new Error('四个选项需要各不相同。');
+      }
+      return true;
+    }
+    if (!validate(current)) return;
+    if (current < 10) return go(current + 1);
+    for (let index = 0; index < current; index++) {
+      if (!validate(index)) return;
+    }
+    const quiz = await api('', { body: data });
     const mine = read('christmas-mine', []);
     save('christmas-mine', [quiz, ...mine]);
     save('christmas-draft', {});
@@ -197,19 +262,19 @@ async function play(id) {
     const question = quiz.questions[index];
     const choices = question?.options.length;
     const final = index === 9;
-    show('<section class="narrow"><div class="card quiz-heading"><p>' + escape(quiz.author) + ' 邀请你来答题</p><h1>' +
-      escape(quiz.title) + '</h1></div><form class="card">' +
+    show('<section class="narrow game-shell"><div class="card quiz-heading' + (question ? ' compact' : '') + '"><p>' +
+      (question ? '' : escape(quiz.author) + ' 邀请你来答题') + '</p><h1>' +
+      escape(quiz.title) + '</h1></div>' + (question ? starTrack(index) : '') + '<form class="card game-card">' +
       (question
-        ? '<p class="muted">第 ' + (index + 1) + ' / 10 题</p><progress class="progress" aria-label="答题进度" value="' + (index + 1) +
-          '" max="10"></progress><p class="prompt" id="prompt">' + escape(question.prompt) + '</p>' +
-          (choices ? '<div class="choices" role="group" aria-labelledby="prompt">' + question.options.map((option, i) =>
+        ? '<h2 class="prompt" id="prompt">' + escape(question.prompt) + '</h2>' +
+          (choices ? '<div class="play-choices" role="group" aria-labelledby="prompt">' + question.options.map((option, i) =>
             '<label class="answer-option"><input required type="radio" name="answer" value="' + i + '"' + (state.answers[index] === i ? ' checked' : '') +
             '><strong>' + letters[i] + '</strong><span>' + escape(option) + '</span></label>').join('') + '</div>'
             : '<input required maxlength="100" aria-labelledby="prompt" name="answer" placeholder="输入你的答案" value="' + escape(state.answers[index]) + '">')
         : '<label class="field">你的昵称<input required maxlength="24" name="name" placeholder="让出题人知道是你" value="' + escape(state.name) +
           '"></label><p class="hint">共 10 道题，提交后就能看到默契分数。</p>') +
-      errorSlot + '<div class="actions">' + (index >= 0 ? '<button class="button secondary" type="button" id="back">返回</button>' : '') +
-      '<button class="button" type="submit">' + (final ? '提交答案' : question ? '下一题' : '开始答题') + '</button></div></form></section>');
+      errorSlot + '<div class="actions game-actions">' + (index >= 0 ? '<button class="button secondary" type="button" id="back">返回</button>' : '') +
+      '<button class="button" type="submit">' + (final ? '揭晓分数 ✦' : question ? '下一关 →' : '开始挑战 →') + '</button></div></form></section>');
     const form = app.querySelector('form');
     function capture(fields) {
       const value = fields.get(question ? 'answer' : 'name');
@@ -242,7 +307,8 @@ async function play(id) {
 }
 
 function completed(quiz, result) {
-  show('<section class="narrow"><h1>挑战完成</h1><div class="card score-card"><h2 class="break">' + escape(quiz.title) +
+  show('<section class="narrow game-shell"><h1>挑战完成</h1><div class="card score-card game-card">' +
+    '<div class="celebration" aria-hidden="true"><span>✧</span><span>✦</span><span>✧</span></div><h2 class="break">' + escape(quiz.title) +
     '</h2><p class="big-score">' + result.score + '<span> / 10</span></p><p>你答对了 ' + result.score +
     ' 道题，成绩已送达出题人。</p><div class="result-marks">' + result.marks.map((correct, i) =>
       '<span class="mark' + (correct ? '' : ' wrong') + '">第 ' + (i + 1) + ' 题 ' + (correct ? '✓' : '×') + '</span>').join('') +
@@ -280,10 +346,7 @@ try {
   if (params.has('results')) await results(params.get('results'));
   else if (params.has('quiz')) await play(params.get('quiz'));
   else if (params.has('mine')) mine();
-  else {
-    home();
-    if (location.hash === '#editor') document.querySelector('#editor').scrollIntoView();
-  }
+  else home();
 } catch (failure) {
   show('<section class="narrow"><div class="card"><h1>暂时无法打开</h1><p class="error">' + escape(failure.message) +
     '</p><a class="button" href="/">返回首页</a></div></section>');

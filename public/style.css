@@ -10,6 +10,7 @@
   --error:#ffadb3;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;background:radial-gradient(ellipse at 55% 0,#17263d,var(--night) 560px);color:var(--ink);font:16px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
 a{color:inherit}
@@ -41,10 +42,7 @@ h3,p{margin:0}
 .editor,.narrow{max-width:750px;margin:48px auto 0}
 .editor{scroll-margin-top:22px}
 .narrow{max-width:660px;margin-top:24px}
-.section-heading{display:flex;align-items:center;gap:15px;margin-bottom:23px}
-.section-heading::before{content:"✧";color:var(--gold);font-size:22px}
-.section-heading p,.muted{color:var(--muted)}
-.section-heading p{margin-top:5px;font-size:14px}
+.muted{color:var(--muted)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,4vw,27px);margin:0 0 14px;box-shadow:0 8px 24px #050a131f;min-width:0}
 .fields,.choices{display:grid;grid-template-columns:1fr 1fr;gap:13px}
 .field{display:grid;gap:6px;font-weight:700;font-size:14px;min-width:0}
@@ -63,7 +61,6 @@ input[type=radio]{accent-color:var(--gold);width:18px;height:18px;margin:0;flex:
 .answer-option:has(input:checked){border-color:var(--gold);background:#3c3028}
 .answer-option strong{color:var(--gold)}
 .editor-question legend{padding:0 7px;font-weight:800}
-.tag{font-size:12px;margin-left:9px;color:#ffd5d6;background:#812d3a60;border:1px solid #f5838155;padding:3px 7px;border-radius:5px;white-space:nowrap}
 .button{border:1px solid #ffb6ad55;border-radius:8px;background:linear-gradient(165deg,#bd3944,#93232f);color:#fff6eb;padding:10px 18px;min-height:46px;font-weight:750;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:12px;text-decoration:none}
 .button:hover{background:#bf3b46}
 .button.secondary{background:#222f43;border-color:#516078;color:#f2eee9}
@@ -79,10 +76,34 @@ input[type=radio]{accent-color:var(--gold);width:18px;height:18px;margin:0;flex:
 .quiz-heading::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0a1422f0,#0c182bd1 50%,#0c182b1f),url('/winter-tree.jpg') 65% 43%/cover}
 .quiz-heading p{color:var(--gold);margin-bottom:4px}
 .quiz-heading h1{font-size:clamp(1.9rem,5.2vw,2.85rem)}
-.progress{display:block;width:100%;height:8px;margin:10px 0 20px;accent-color:var(--gold);border:0;border-radius:10px;background:#344257}
-.progress::-webkit-progress-bar{background:#344257;border-radius:10px}
-.progress::-webkit-progress-value{background:var(--gold);border-radius:10px}
-.progress::-moz-progress-bar{background:var(--gold);border-radius:10px}
+.game-shell{max-width:540px}
+.game-top{margin-bottom:18px}
+.game-top h1{margin-bottom:12px;font-size:clamp(1.9rem,7vw,2.65rem)}
+.quiz-heading.compact{min-height:0;padding-block:14px}
+.quiz-heading.compact h1{font-size:clamp(1.25rem,5vw,1.65rem)}
+.quiz-heading p:empty{display:none}
+.level-label{color:var(--gold);font-size:14px;font-weight:700}
+.star-track{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:6px 0 16px}
+.star-track span{min-width:0;text-align:center;font-size:clamp(15px,5vw,25px);color:#8290a8}
+.star-track .lit,.star-track .current{color:var(--gold)}
+.star-track .current{text-shadow:0 0 12px #ffc571b5;animation:light-star 420ms ease-out both}
+.game-card{animation:deal-card 260ms ease-out both}
+.game-actions{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:stretch}
+.game-actions .button{min-height:50px}
+.game-actions .button[type=submit]:first-child,.game-actions .button[hidden]+.button{grid-column:1/-1}
+.play-choices{display:grid;gap:9px}
+.play-choices .answer-option{min-height:54px;position:relative;transition:background-color 140ms,border-color 140ms,transform 140ms}
+.play-choices .answer-option:active{transform:scale(.98)}
+.play-choices .answer-option input{position:absolute;opacity:0}
+.play-choices .answer-option:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:3px}
+.play-choices .answer-option strong{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:8px;background:#27344b}
+.play-choices .answer-option:has(input:checked) strong{background:var(--gold);color:#211b18}
+.celebration{display:flex;justify-content:center;align-items:center;gap:12px;color:var(--gold);margin-bottom:8px;font-size:20px}
+.celebration span{animation:light-star 650ms ease-out both}
+.celebration span:nth-child(2){font-size:42px;animation-delay:80ms}
+.celebration span:nth-child(3){animation-delay:160ms}
+@keyframes deal-card{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes light-star{from{opacity:.35;transform:scale(.72)}65%{transform:scale(1.17)}to{opacity:1;transform:none}}
 .prompt{font-weight:800;font-size:1.18rem;margin-bottom:15px;overflow-wrap:anywhere}
 .score-card{position:relative;isolation:isolate;overflow:hidden;border-color:#a95b5d;background:radial-gradient(ellipse at 50% 10%,#a6303c,#621f30 88%);text-align:center}
 .score-card::before{content:"";position:absolute;inset:0;z-index:-1;background:url('/grain.png') repeat;opacity:.3;mix-blend-mode:soft-light;pointer-events:none}
@@ -117,5 +138,16 @@ footer span{color:var(--gold)}
  .editor{margin-top:32px}
  .narrow{margin-top:12px}
  .quiz-heading{min-height:145px}
+ .game-shell{margin-top:12px}
+ .game-shell input:not([type=radio]),.example-picker select{font-size:16px}
+ .editor-question .option{position:relative;min-height:48px;padding-left:46px;gap:6px}
+ .editor-question .option input[type=radio]{position:absolute;inset:0 auto 0 0;opacity:0;width:44px;height:100%;cursor:pointer}
+ .editor-question .option span{position:absolute;left:0;inset-block:2px;display:grid;place-items:center;width:40px;border:1px solid var(--line);border-radius:8px;pointer-events:none}
+ .editor-question .option input[type=radio]:checked+span{background:var(--gold);color:#211b18}
+ .editor-question .option input[type=radio]:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .game-card,.star-track .current,.celebration span{animation:none}
+ .play-choices .answer-option{transition:none}
+}
