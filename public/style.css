@@ -12,7 +12,18 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(ellipse at 55% 0,#17263d,var(--night) 560px);color:var(--ink);font:16px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+body{margin:0;isolation:isolate;background:radial-gradient(ellipse at 55% 0,#263d57,var(--night) 680px);color:var(--ink);font:16px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+.snowfall{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.snowflake{
+  position:absolute;top:-8px;left:var(--left);
+  width:var(--size);height:var(--size);border-radius:50%;
+  background:#e4f3ff;opacity:var(--opacity);
+  animation:snow-drift var(--duration) var(--delay) linear infinite;
+}
+@keyframes snow-drift{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(var(--drift),calc(100dvh + 16px),0)}
+}
 a{color:inherit}
 button,input,select{font:inherit}
 button,a,input,summary{-webkit-tap-highlight-color:transparent}
@@ -154,6 +165,7 @@ footer small{display:block;margin-top:6px}
 }
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
+ .snowfall{display:none}
  .game-card,.star-track .current,.celebration span{animation:none}
  .play-choices .answer-option{transition:none}
 }

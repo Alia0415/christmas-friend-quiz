@@ -31,25 +31,48 @@ const invitation = (id) => location.origin + '/?quiz=' + encodeURIComponent(id);
 const dashboard = (id, secret) => location.origin + '/?results=' + encodeURIComponent(id) + '#' + encodeURIComponent(secret);
 const errorSlot = '<p class="error" role="alert"></p>';
 
+function addSnow() {
+  const snowfall = document.querySelector('.snowfall');
+  const count = window.matchMedia('(max-width: 650px)').matches ? 28 : 52;
+  const flakes = document.createDocumentFragment();
+  for (let index = 0; index < count; index++) {
+    const flake = document.createElement('span');
+    const depth = Math.random();
+    const duration = 20 - depth * 10;
+    flake.className = 'snowflake';
+    flake.style.setProperty('--left', Math.random() * 100 + '%');
+    flake.style.setProperty('--size', 1 + depth * 2.8 + 'px');
+    flake.style.setProperty('--opacity', 0.16 + depth * 0.44);
+    flake.style.setProperty('--duration', duration + 's');
+    flake.style.setProperty('--delay', -Math.random() * duration + 's');
+    flake.style.setProperty('--drift', 14 + depth * 48 + 'px');
+    flakes.append(flake);
+  }
+  snowfall.append(flakes);
+}
+
 function wireMusic() {
   const music = document.querySelector('#background-music');
   const button = document.querySelector('.music-toggle');
-  music.volume = 0.22;
   button.hidden = false;
 
-  function display(playing) {
+  function display(playing, label) {
     button.setAttribute('aria-pressed', String(playing));
-    button.lastChild.textContent = playing ? ' 音乐开' : ' 音乐关';
+    button.lastChild.textContent = ' ' + label;
   }
 
   function start() {
     if (!music.paused) return;
-    void music.play().catch(() => display(false));
+    if (music.error) music.load();
+    display(true, '载入音乐');
+    void music.play().catch((error) => {
+      if (error.name !== 'AbortError') display(false, '重试音乐');
+    });
   }
 
-  music.addEventListener('play', () => display(true));
-  music.addEventListener('pause', () => display(false));
-  music.addEventListener('error', () => display(false));
+  music.addEventListener('playing', () => display(true, '音乐开'));
+  music.addEventListener('pause', () => display(false, '音乐关'));
+  music.addEventListener('error', () => display(false, '重试音乐'));
   button.addEventListener('click', () => {
     const enable = music.paused;
     save('christmas-music', enable);
@@ -366,6 +389,7 @@ async function results(id) {
 
 try {
   wireMusic();
+  addSnow();
   if (params.has('results')) await results(params.get('results'));
   else if (params.has('quiz')) await play(params.get('quiz'));
   else if (params.has('mine')) mine();

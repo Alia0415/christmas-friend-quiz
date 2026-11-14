@@ -1,5 +1,31 @@
 const mime = { 'index.html': 'text/html', 'style.css': 'text/css', 'app.js': 'text/javascript' };
 const images = { 'winter-tree.jpg': 'image/jpeg', 'grain.png': 'image/png' };
+let musicBytes;
+
+function musicResponse(request) {
+  musicBytes ||= Uint8Array.from(atob(assets['silent-night.mp3']), (character) => character.charCodeAt(0));
+  const length = musicBytes.length;
+  const headers = {
+    'Content-Type': 'audio/mpeg',
+    'Accept-Ranges': 'bytes',
+    'Content-Length': String(length),
+    'Cache-Control': 'public, max-age=86400',
+  };
+  if (request.method === 'HEAD') return new Response(null, { headers });
+
+  const range = request.headers.get('Range')?.match(/^bytes=(\d*)-(\d*)$/);
+  if (!range || (!range[1] && !range[2])) return new Response(musicBytes, { headers });
+  const start = range[1] ? Number(range[1]) : Math.max(0, length - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), length - 1) : length - 1;
+  if (start > end) {
+    headers['Content-Range'] = 'bytes */' + length;
+    headers['Content-Length'] = '0';
+    return new Response(null, { status: 416, headers });
+  }
+  headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + length;
+  headers['Content-Length'] = String(end - start + 1);
+  return new Response(musicBytes.subarray(start, end + 1), { status: 206, headers });
+}
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const isId = (value) => typeof value === 'string' && uuid.test(value);
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -108,6 +134,7 @@ export default {
       }
     }
     const asset = pathname === '/' ? 'index.html' : pathname.slice(1);
+    if (asset === 'silent-night.mp3') return musicResponse(request);
     if (Object.hasOwn(images, asset)) {
       const bytes = Uint8Array.from(atob(assets[asset]), (character) => character.charCodeAt(0));
       return new Response(bytes, {
