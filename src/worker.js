@@ -102,7 +102,7 @@ async function submit(db, id, questions, input) {
 
 async function api(request, db, path) {
   if (path === '/api/quizzes' && request.method === 'POST') return createQuiz(db, await readBody(request));
-  const [, id, action] = path.match(/^\/api\/quizzes\/([^/]+)(?:\/(results|submit))?$/) || [];
+  const [, id, action] = path.match(/^\/api\/quizzes\/([^/]+)(?:\/(results|submit|leaderboard))?$/) || [];
   if (!isId(id)) return problem('找不到这份问卷。', 404);
   const row = await db.prepare('SELECT * FROM quizzes WHERE id = ?').bind(id).first();
   if (!row) return problem('找不到这份问卷。', 404);
@@ -112,10 +112,18 @@ async function api(request, db, path) {
     return json({ title, author, questions: questions.map(({ prompt, options }) => ({ prompt, options })) });
   }
   if (action === 'submit' && request.method === 'POST') return submit(db, id, questions, await readBody(request));
+  if (action === 'leaderboard' && request.method === 'POST') {
+    const attempt = (await readBody(request))?.attempt;
+    if (!isId(attempt)) return problem('提交答案后即可查看排行榜。', 403);
+    const submission = await db.prepare('SELECT 1 FROM submissions WHERE quiz_id = ? AND attempt_id = ?').bind(id, attempt).first();
+    if (!submission) return problem('提交答案后即可查看排行榜。', 403);
+    const { results } = await db.prepare('SELECT name, score FROM submissions WHERE quiz_id = ? ORDER BY score DESC, created_at ASC, attempt_id ASC').bind(id).all();
+    return json({ entries: results, total: questions.length });
+  }
   if (action === 'results' && request.method === 'GET') {
     const secret = request.headers.get('Authorization')?.replace(/^Bearer /, '');
     if (!isId(secret) || await hash(secret) !== row.secret_hash) return problem('请使用出题人专属链接查看成绩。', 403);
-    const { results } = await db.prepare('SELECT name, answers, marks, score, created_at FROM submissions WHERE quiz_id = ? ORDER BY created_at DESC').bind(id).all();
+    const { results } = await db.prepare('SELECT name, answers, marks, score, created_at FROM submissions WHERE quiz_id = ? ORDER BY score DESC, created_at ASC, attempt_id ASC').bind(id).all();
     return json({ title, author, questions, submissions: results.map((item) => ({
       ...item, answers: JSON.parse(item.answers), marks: JSON.parse(item.marks),
     })) });

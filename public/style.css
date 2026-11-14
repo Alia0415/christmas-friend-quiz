@@ -143,6 +143,10 @@ input[type=radio]{accent-color:var(--gold);width:18px;height:18px;margin:0;flex:
 .result-row summary{cursor:pointer;font-weight:750}
 .result-row summary::marker{color:var(--gold)}
 .result-row time{color:var(--muted);font-weight:400;font-size:13px}
+.leaderboard{list-style:none;padding:0;margin:0 0 14px}
+.leaderboard li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.leaderboard span{overflow-wrap:anywhere}
+.leaderboard strong{color:var(--gold)}
 .review{margin:10px 0;padding-left:24px}
 .review li{margin:8px 0}
 .break{overflow-wrap:anywhere}

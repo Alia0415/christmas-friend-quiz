@@ -302,7 +302,7 @@ async function play(id) {
   const storageKey = 'christmas-play-' + id;
   const previous = read(storageKey, {});
   const state = { name: '', answers: [], ...previous };
-  if (state.result) return completed(quiz, state.result);
+  if (state.result) return completed(quiz, state.result, id, state.attempt);
   function step(index) {
     const question = quiz.questions[index];
     const choices = question?.options.length;
@@ -317,7 +317,7 @@ async function play(id) {
             '><strong>' + letters[i] + '</strong><span>' + escape(option) + '</span></label>').join('') + '</div>'
             : '<input required maxlength="100" aria-labelledby="prompt" name="answer" placeholder="输入你的答案" value="' + escape(state.answers[index]) + '">')
         : '<label class="field">你的昵称<input required maxlength="24" name="name" placeholder="让出题人知道是你" value="' + escape(state.name) +
-          '"></label><p class="hint">共 10 道题，提交后就能看到默契分数。</p>') +
+          '"></label><p class="hint">提交后，昵称和正确率会显示在本次挑战的排行榜上。</p>') +
       errorSlot + '<div class="actions game-actions">' + (index >= 0 ? '<button class="button secondary" type="button" id="back">返回</button>' : '') +
       '<button class="button" type="submit">' + (final ? '揭晓分数 ✦' : question ? '下一关 →' : '开始挑战 →') + '</button></div></form></section>');
     const form = app.querySelector('form');
@@ -344,20 +344,48 @@ async function play(id) {
           body: { name: state.name, answers: state.answers, attempt: state.attempt },
         });
         save(storageKey, state);
-        completed(quiz, state.result);
+        completed(quiz, state.result, id, state.attempt);
       } else step(index + 1);
     });
   }
   step(-1);
 }
 
-function completed(quiz, result) {
+function ranked(entries, total) {
+  let rank = 0;
+  return entries.map((entry, index) => {
+    if (!index || entry.score !== entries[index - 1].score) rank = index + 1;
+    return { ...entry, rank, accuracy: Math.round(entry.score / total * 100) };
+  });
+}
+
+function completed(quiz, result, id, attempt) {
   show('<section class="narrow game-shell"><h1>挑战完成</h1><div class="card score-card game-card">' +
     '<div class="celebration" aria-hidden="true"><span>✧</span><span>✦</span><span>✧</span></div><h2 class="break">' + escape(quiz.title) +
     '</h2><p class="big-score">' + result.score + '<span> / 10</span></p><p>你答对了 ' + result.score +
-    ' 道题，成绩已送达出题人。</p><div class="result-marks">' + result.marks.map((correct, i) =>
+    ' 道题，正确率 ' + Math.round(result.score / quiz.questions.length * 100) + '%。</p><div class="result-marks">' + result.marks.map((correct, i) =>
       '<span class="mark' + (correct ? '' : ' wrong') + '">第 ' + (i + 1) + ' 题 ' + (correct ? '✓' : '×') + '</span>').join('') +
-    '</div></div><a class="button" href="/#editor">我也来出题</a></section>');
+    '</div></div>' + (attempt ? '<section class="card"><h2>默契排行榜</h2><div id="leaderboard" aria-live="polite"></div>' +
+      '<button class="button secondary" type="button" id="refresh-board">刷新排名</button></section>' : '') +
+    '<a class="button" href="/#editor">我也来出题</a></section>');
+  if (!attempt) return;
+  const board = app.querySelector('#leaderboard');
+  const refresh = app.querySelector('#refresh-board');
+  async function loadBoard() {
+    refresh.disabled = true;
+    board.textContent = '正在加载排名…';
+    try {
+      const { entries, total } = await api('/' + encodeURIComponent(id) + '/leaderboard', { body: { attempt } });
+      board.innerHTML = '<ul class="leaderboard">' + ranked(entries, total).map((item) =>
+        '<li><strong>第 ' + item.rank + ' 名</strong><span>' + escape(item.name) + '</span><strong>' + item.accuracy + '%</strong></li>').join('') + '</ul>';
+    } catch (failure) {
+      board.textContent = failure.message;
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+  refresh.addEventListener('click', loadBoard);
+  void loadBoard();
 }
 
 function answerText(question, answer) {
@@ -369,9 +397,9 @@ async function results(id) {
   const quiz = await api('/' + encodeURIComponent(id) + '/results', { secret });
   show('<section class="narrow"><h1>好友答题情况</h1><div class="card"><h2 class="break">' + escape(quiz.title) +
     '</h2><p class="muted">已有 ' + quiz.submissions.length + ' 人次提交</p><div class="actions"><button class="button" type="button" id="refresh">刷新成绩</button></div>' +
-    errorSlot + '</div><div class="card">' + (quiz.submissions.length
-      ? quiz.submissions.map((item) => '<details class="result-row"><summary>' + escape(item.name) + '　' + item.score +
-        '/10　<time>' + new Date(item.created_at).toLocaleString('zh-CN') + '</time></summary><ol class="review">' +
+    errorSlot + '</div><div class="card"><h2>默契排行榜</h2>' + (quiz.submissions.length
+      ? ranked(quiz.submissions, quiz.questions.length).map((item) => '<details class="result-row"><summary>第 ' + item.rank + ' 名　' +
+        escape(item.name) + '　' + item.accuracy + '%　<time>' + new Date(item.created_at).toLocaleString('zh-CN') + '</time></summary><ol class="review">' +
         quiz.questions.map((question, i) => '<li><strong>' + escape(question.prompt) + '</strong><br><span class="mark' +
           (item.marks[i] ? '' : ' wrong') + '">' + (item.marks[i] ? '答对' : '答错') + '</span> 好友填了 ' +
           escape(answerText(question, item.answers[i])) + ' · 参考答案 ' + escape(answerText(question, question.answer)) + '</li>').join('') + '</ol></details>').join('')
