@@ -79,7 +79,7 @@ async function createQuiz(db, input) {
   return json({ id, secret, title, author }, 201);
 }
 
-async function submit(db, id, questions, input) {
+async function submit(db, id, questions, input, dialect) {
   const name = text(input?.name, 24);
   const attempt = input?.attempt;
   if (!name || !isId(attempt) || !Array.isArray(input.answers) || input.answers.length !== questions.length) {
@@ -96,13 +96,14 @@ async function submit(db, id, questions, input) {
     ? answers[index] === question.answer
     : normalized(answers[index]) === normalized(question.answer));
   const score = marks.filter(Boolean).length;
-  await db.prepare('INSERT INTO submissions VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (quiz_id, attempt_id) DO NOTHING')
+  const conflict = dialect === 'mysql' ? 'ON DUPLICATE KEY UPDATE attempt_id = attempt_id' : 'ON CONFLICT (quiz_id, attempt_id) DO NOTHING';
+  await db.prepare('INSERT INTO submissions VALUES (?, ?, ?, ?, ?, ?, ?) ' + conflict)
     .bind(id, attempt, name, JSON.stringify(answers), JSON.stringify(marks), score, new Date().toISOString()).run();
   const saved = await db.prepare('SELECT score, marks FROM submissions WHERE quiz_id = ? AND attempt_id = ?').bind(id, attempt).first();
   return json({ score: saved.score, marks: JSON.parse(saved.marks) });
 }
 
-async function api(request, db, path) {
+async function api(request, db, path, dialect) {
   if (path === '/api/quizzes' && request.method === 'POST') return createQuiz(db, await readBody(request));
   const [, id, action] = path.match(/^\/api\/quizzes\/([^/]+)(?:\/(results|submit|leaderboard))?$/) || [];
   if (!isId(id)) return problem('找不到这份问卷。', 404);
@@ -113,7 +114,7 @@ async function api(request, db, path) {
   if (!action && request.method === 'GET') {
     return json({ title, author, questions: questions.map(({ prompt, options }) => ({ prompt, options })) });
   }
-  if (action === 'submit' && request.method === 'POST') return submit(db, id, questions, await readBody(request));
+  if (action === 'submit' && request.method === 'POST') return submit(db, id, questions, await readBody(request), dialect);
   if (action === 'leaderboard' && request.method === 'POST') {
     const attempt = (await readBody(request))?.attempt;
     if (!isId(attempt)) return problem('提交答案后即可查看排行榜。', 403);
@@ -137,7 +138,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/')) {
-      try { return await api(request, env.DB, pathname); }
+      try { return await api(request, env.DB, pathname, env.DB_DIALECT); }
       catch (error) {
         console.error(error);
         return problem('暂时无法保存或读取数据，请稍后重试。', 500);
