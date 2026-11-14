@@ -31,46 +31,10 @@ const invitation = (id) => location.origin + '/?quiz=' + encodeURIComponent(id);
 const dashboard = (id, secret) => location.origin + '/?results=' + encodeURIComponent(id) + '#' + encodeURIComponent(secret);
 const errorSlot = '<p class="error" role="alert"></p>';
 
-function jingleBells(context) {
-  const beat = 0.42;
-  const melody = [
-    [64,1],[64,1],[64,2], [64,1],[64,1],[64,2],
-    [64,1],[67,1],[60,1.5],[62,.5],[64,4],
-    [65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],
-    [64,1],[62,1],[62,1],[64,1],[62,2],[67,2],
-    [64,1],[64,1],[64,2], [64,1],[64,1],[64,2],
-    [64,1],[67,1],[60,1.5],[62,.5],[64,4],
-    [65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],
-    [67,1],[67,1],[65,1],[62,1],[60,3],
-  ];
-  const sampleRate = 22050;
-  const duration = melody.reduce((sum, [, beats]) => sum + beats * beat, 1.1);
-  const buffer = context.createBuffer(1, Math.ceil(duration * sampleRate), sampleRate);
-  const samples = buffer.getChannelData(0);
-  let start = 0;
-  for (const [note, beats] of melody) {
-    const frequency = 440 * 2 ** ((note - 69) / 12);
-    const offset = Math.round(start * sampleRate);
-    const length = Math.min(Math.round((beats * beat + 0.25) * sampleRate), samples.length - offset);
-    for (let i = 0; i < length; i++) {
-      const t = i / sampleRate;
-      const phase = 2 * Math.PI * frequency * t;
-      const envelope = Math.min(t / 0.02, (length - i) / (0.04 * sampleRate), 1) * Math.exp(-5 * t);
-      samples[offset + i] += 0.065 * envelope *
-        (Math.sin(phase) + 0.27 * Math.sin(phase * 2) + 0.12 * Math.sin(phase * 3.02));
-    }
-    start += beats * beat;
-  }
-  return buffer;
-}
-
 function wireMusic() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return;
+  const music = document.querySelector('#background-music');
   const button = document.querySelector('.music-toggle');
-  let context;
-  let buffer;
-  let source;
+  music.volume = 0.22;
   button.hidden = false;
 
   function display(playing) {
@@ -78,42 +42,23 @@ function wireMusic() {
     button.lastChild.textContent = playing ? ' 音乐开' : ' 音乐关';
   }
 
-  async function start() {
-    if (source || button.disabled) return;
-    button.disabled = true;
-    try {
-      context ||= new Audio();
-      if (context.state !== 'running') await context.resume();
-      buffer ||= jingleBells(context);
-      source = context.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.connect(context.destination);
-      source.start();
-      display(true);
-    } catch {
-      source = undefined;
-      display(false);
-    } finally {
-      button.disabled = false;
-    }
+  function start() {
+    if (!music.paused) return;
+    void music.play().catch(() => display(false));
   }
 
+  music.addEventListener('play', () => display(true));
+  music.addEventListener('pause', () => display(false));
+  music.addEventListener('error', () => display(false));
   button.addEventListener('click', () => {
-    if (source) {
-      source.stop();
-      source.disconnect();
-      source = undefined;
-      save('christmas-music', false);
-      display(false);
-    } else {
-      save('christmas-music', true);
-      void start();
-    }
+    const enable = music.paused;
+    save('christmas-music', enable);
+    if (enable) start();
+    else music.pause();
   });
   document.addEventListener('click', (event) => {
     if (event.target.closest('a[href="#editor"], button[type="submit"]') &&
-        read('christmas-music', true)) void start();
+        read('christmas-music', true)) start();
   }, { capture: true });
 }
 

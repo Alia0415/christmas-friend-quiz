@@ -125,6 +125,7 @@ input[type=radio]{accent-color:var(--gold);width:18px;height:18px;margin:0;flex:
 .break{overflow-wrap:anywhere}
 footer{text-align:center;padding:28px;color:var(--muted);font-size:13px}
 footer span{color:var(--gold)}
+footer small{display:block;margin-top:6px}
 @media(max-width:650px){
  .site-header{height:62px;padding:0 16px}
  .header-actions{gap:6px}
