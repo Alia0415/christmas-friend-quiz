@@ -66,11 +66,20 @@ function wireMusic() {
     if (music.error) music.load();
     display(false, '载入音乐');
     void music.play().catch((error) => {
-      if (error.name !== 'AbortError') display(false, '重试音乐');
+      if (error.name === 'NotAllowedError') display(false, '播放音乐');
+      else if (error.name !== 'AbortError') display(false, '重试音乐');
     });
   }
 
-  music.addEventListener('playing', () => display(true, '暂停音乐'));
+  function startAfterInteraction(event) {
+    if (!button.contains(event.target) && read('christmas-music', true)) start();
+  }
+
+  music.addEventListener('playing', () => {
+    display(true, '暂停音乐');
+    document.removeEventListener('click', startAfterInteraction);
+    document.removeEventListener('keydown', startAfterInteraction);
+  });
   music.addEventListener('pause', () => display(false, '播放音乐'));
   music.addEventListener('error', () => display(false, '重试音乐'));
   button.addEventListener('click', () => {
@@ -79,10 +88,11 @@ function wireMusic() {
     if (enable) start();
     else music.pause();
   });
-  document.addEventListener('click', (event) => {
-    if (event.target.closest('a[href="#editor"], button[type="submit"]') &&
-        read('christmas-music', true)) start();
-  }, { capture: true });
+  if (read('christmas-music', true)) {
+    document.addEventListener('click', startAfterInteraction);
+    document.addEventListener('keydown', startAfterInteraction);
+    start();
+  }
 }
 
 async function api(path, options = {}) {
