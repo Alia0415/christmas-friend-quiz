@@ -1,5 +1,20 @@
 const app = document.querySelector('#app');
 const letters = ['A', 'B', 'C', 'D'];
+const examples = [
+  ['我最喜欢的颜色是什么？', ['蓝色', '红色', '绿色', '紫色']],
+  ['我的星座属于哪一组？', ['白羊座、狮子座、射手座', '金牛座、处女座、摩羯座', '双子座、天秤座、水瓶座', '巨蟹座、天蝎座、双鱼座']],
+  ['这四种菜系里，我最爱吃哪一种？', ['川菜', '粤菜', '湘菜', '江浙菜']],
+  ['谈恋爱时，我最看重什么？', ['彼此信任', '遇事愿意沟通', '日常陪伴', '尊重各自的空间']],
+  ['周末有空，我最想做什么？', ['在家睡到自然醒', '去户外走走', '和朋友聚一聚', '找家新店吃饭']],
+  ['这几种饮品里，我最常点哪一种？', ['奶茶', '咖啡', '果汁', '气泡水']],
+  ['我最喜欢哪个季节？', ['春天', '夏天', '秋天', '冬天']],
+  ['如果突然放三天假，我最想去哪儿？', ['海边', '山里', '没去过的城市', '家里']],
+  ['我最爱看哪一类电影？', ['喜剧', '爱情片', '悬疑片', '科幻片']],
+  ['心情不好的时候，我通常会怎么做？', ['找朋友聊聊', '听歌散步', '吃点喜欢的东西', '自己安静一会儿']],
+  ['收到什么样的礼物，我会最开心？', ['亲手写的信', '我一直想买的东西', '一起出游的计划', '有共同回忆的小物件']],
+  ['出门旅行前，我通常怎么做计划？', ['提前排好每天的行程', '只订交通和住宿', '列几个想去的地方', '到了再决定']],
+];
+const exampleOptions = examples.map(([prompt], i) => '<option value="' + i + '">' + prompt + '</option>').join('');
 const params = new URLSearchParams(location.search);
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -57,6 +72,9 @@ function editorQuestion(index, question = {}) {
   const n = index + 1;
   const isChoice = index < 8;
   return '<fieldset class="card editor-question"><legend>第 ' + n + ' 题<span class="tag">' + (isChoice ? '四选一' : '填空题') + '</span></legend>' +
+    (isChoice ? '<div class="example-picker"><select data-example aria-label="第 ' + n + ' 题的示例题">' +
+      '<option value="">选择示例题</option>' + exampleOptions + '</select>' +
+      '<button class="button secondary" type="button" data-apply-example="' + n + '" disabled>填入此题</button></div>' : '') +
     '<label class="field">题目<input required maxlength="160" name="q' + n + '" value="' + escape(question.prompt) + '" placeholder="写下这个问题"></label>' +
     (isChoice
       ? '<p class="hint">填写四个选项，勾选你的答案。</p><div class="choices options">' + letters.map((letter, i) =>
@@ -65,6 +83,30 @@ function editorQuestion(index, question = {}) {
         '" aria-label="选项 ' + letter + '" placeholder="选项 ' + letter + '" value="' + escape(question.options?.[i]) + '"></div>').join('') + '</div>'
       : '<label class="field options">参考答案<input required maxlength="100" name="key' + n + '" value="' + escape(question.answer) +
         '" placeholder="输入正确答案"></label><p class="hint">自动判分时忽略大小写、首尾空格及全角半角差异。</p>') + '</fieldset>';
+}
+
+function wireExamples(form, saveDraft) {
+  form.querySelectorAll('.example-picker').forEach((picker) => {
+    const select = picker.querySelector('select');
+    const button = picker.querySelector('button');
+    const n = button.dataset.applyExample;
+    select.addEventListener('change', () => { button.disabled = select.value === ''; });
+    button.addEventListener('click', () => {
+      if (select.value === '') return;
+      const [prompt, options] = examples[Number(select.value)];
+      const input = form.elements.namedItem('q' + n);
+      const optionInputs = options.map((_, i) => form.elements.namedItem('q' + n + 'o' + i));
+      if ([input, ...optionInputs].some((field) => field.value.trim()) &&
+          !window.confirm('用这道示例题替换第 ' + n + ' 题的题目和选项？')) return;
+      input.value = prompt;
+      optionInputs.forEach((field, i) => { field.value = options[i]; });
+      for (const radio of form.elements.namedItem('key' + n)) radio.checked = false;
+      select.value = '';
+      button.disabled = true;
+      saveDraft();
+      input.focus();
+    });
+  });
 }
 
 function draftFrom(fields) {
@@ -93,7 +135,9 @@ function home() {
     '"></label></div>' + Array.from({ length: 10 }, (_, i) => editorQuestion(i, draft.questions?.[i])).join('') +
     errorSlot + '<button class="button" type="submit">发布并生成邀请链接</button></form></section>');
   const form = app.querySelector('form');
-  form.addEventListener('input', () => save('christmas-draft', draftFrom(new FormData(form))));
+  const saveDraft = () => save('christmas-draft', draftFrom(new FormData(form)));
+  form.addEventListener('input', saveDraft);
+  wireExamples(form, saveDraft);
   wireForm(form, async (fields) => {
     const quiz = await api('', { body: draftFrom(fields) });
     const mine = read('christmas-mine', []);
