@@ -85,8 +85,8 @@ function draftFrom(fields) {
 
 function home() {
   const draft = read('christmas-draft', {});
-  show('<section class="hero"><div class="hero-copy"><p class="eyebrow">写给好友的圣诞邀请</p><h1>圣诞默契局</h1>' +
-    '<p>写下十道关于你的问题，看看朋友有多懂你。</p><a class="button" href="#editor">开始出题 <span aria-hidden="true">↓</span></a></div></section>' +
+  show('<section class="hero"><div class="hero-copy"><p class="eyebrow">平安夜，来测测默契</p><h1>圣诞默契局</h1>' +
+    '<p>出十道题，看看谁最懂你。</p><a class="button" href="#editor">开始出题 <span aria-hidden="true">↓</span></a></div></section>' +
     '<section class="editor" id="editor"><div class="section-heading"><div><h2>创建我的问卷</h2><p>8 道四选一 · 2 道填空</p></div></div>' +
     '<form><div class="card fields"><label class="field">你的昵称<input name="author" maxlength="24" required placeholder="朋友怎么称呼你？" value="' + escape(draft.author) +
     '"></label><label class="field">问卷标题<input name="title" maxlength="50" required value="' + escape(draft.title ?? '你有多懂我？') +
