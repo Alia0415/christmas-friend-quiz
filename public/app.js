@@ -164,9 +164,8 @@ function editorQuestion(index, question = {}) {
   const n = index + 1;
   const isChoice = index < 8;
   return '<fieldset hidden class="card editor-question game-card"><legend>' + (isChoice ? '四选一' : '填空题') + '</legend>' +
-    (isChoice ? '<div class="example-picker"><select data-example aria-label="第 ' + n + ' 题的示例题">' +
-      '<option value="">选择示例题</option>' + exampleOptions + '</select>' +
-      '<button class="button secondary" type="button" data-apply-example="' + n + '" disabled>填入此题</button></div>' : '') +
+    (isChoice ? '<label class="field example-picker">示例题<select data-example="' + n + '">' +
+      '<option value="">选择后填入题目和四个选项</option>' + exampleOptions + '</select></label>' : '') +
     '<label class="field">题目<input required maxlength="160" name="q' + n + '" value="' + escape(question.prompt) + '" placeholder="写下这个问题"></label>' +
     (isChoice
       ? '<p class="hint">填写四个选项，再点选正确答案的字母。</p><div class="choices options">' + letters.map((letter, i) =>
@@ -178,14 +177,12 @@ function editorQuestion(index, question = {}) {
 }
 
 function wireExamples(form, saveDraft) {
-  form.querySelectorAll('.example-picker').forEach((picker) => {
-    const select = picker.querySelector('select');
-    const button = picker.querySelector('button');
-    const n = button.dataset.applyExample;
-    select.addEventListener('change', () => { button.disabled = select.value === ''; });
-    button.addEventListener('click', () => {
+  form.querySelectorAll('[data-example]').forEach((select) => {
+    const n = select.dataset.example;
+    select.addEventListener('change', () => {
       if (select.value === '') return;
       const [prompt, options] = examples[Number(select.value)];
+      select.value = '';
       const input = form.elements.namedItem('q' + n);
       const optionInputs = options.map((_, i) => form.elements.namedItem('q' + n + 'o' + i));
       if ([input, ...optionInputs].some((field) => field.value.trim()) &&
@@ -193,10 +190,7 @@ function wireExamples(form, saveDraft) {
       input.value = prompt;
       optionInputs.forEach((field, i) => { field.value = options[i]; });
       for (const radio of form.elements.namedItem('key' + n)) radio.checked = false;
-      select.value = '';
-      button.disabled = true;
       saveDraft();
-      input.focus();
     });
   });
 }
