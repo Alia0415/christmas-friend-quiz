@@ -64,14 +64,14 @@ function wireMusic() {
   function start() {
     if (!music.paused) return;
     if (music.error) music.load();
-    display(true, '载入音乐');
+    display(false, '载入音乐');
     void music.play().catch((error) => {
       if (error.name !== 'AbortError') display(false, '重试音乐');
     });
   }
 
-  music.addEventListener('playing', () => display(true, '音乐开'));
-  music.addEventListener('pause', () => display(false, '音乐关'));
+  music.addEventListener('playing', () => display(true, '暂停音乐'));
+  music.addEventListener('pause', () => display(false, '播放音乐'));
   music.addEventListener('error', () => display(false, '重试音乐'));
   button.addEventListener('click', () => {
     const enable = music.paused;

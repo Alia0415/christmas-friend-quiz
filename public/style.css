@@ -12,7 +12,19 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
-body{margin:0;isolation:isolate;background:radial-gradient(ellipse at 55% 0,#263d57,var(--night) 680px);color:var(--ink);font:16px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+body{margin:0;isolation:isolate;background:#30475e;color:var(--ink);font:16px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:linear-gradient(180deg,#14283e55,#10203624 48%,#0b182c98),
+    url('/snow-village.jpg') center 70%/cover no-repeat;
+}
+.site-header,.game-top,.level-label,footer{text-shadow:0 1px 6px #09182b,0 2px 14px #09182b}
+.game-shell .game-card:not(.score-card){
+  background:#101e32e8;border-color:#abbfd368;
+  box-shadow:0 12px 40px #0712206b,inset 0 1px #e6f1ff13;
+}
+.game-shell .game-card legend{background:#20344b;border:1px solid #abc1d372;border-radius:5px}
+.nav-link:not(.music-toggle){background:#182a408f}
 .snowfall{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .snowflake{
   position:absolute;top:-8px;left:var(--left);
@@ -138,6 +150,10 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px}
 footer span{color:var(--gold)}
 footer small{display:block;margin-top:6px}
 @media(max-width:650px){
+ body::before{
+  background-image:linear-gradient(180deg,#14283e69,#10203635 50%,#0b182c8f),url('/snow-village.jpg');
+  background-position:center,42% 72%;
+ }
  .site-header{height:62px;padding:0 16px}
  .header-actions{gap:6px}
  .header-actions .nav-link{padding-inline:8px;font-size:13px}
