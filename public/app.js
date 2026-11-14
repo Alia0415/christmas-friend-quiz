@@ -15,7 +15,6 @@ const save = (key, value) => {
 const invitation = (id) => location.origin + '/?quiz=' + encodeURIComponent(id);
 const dashboard = (id, secret) => location.origin + '/?results=' + encodeURIComponent(id) + '#' + encodeURIComponent(secret);
 const errorSlot = '<p class="error" role="alert"></p>';
-const art = '<div class="art" aria-hidden="true"><div class="snow"></div><div class="tree"></div><span class="tree-star">✦</span><span class="spark s1">✧</span><span class="spark s2">✷</span><span class="spark s3">·</span><span class="spark s4">✧</span><i class="ornament o1"></i><i class="ornament o2"></i><i class="ornament o3"></i><i class="ornament o4"></i><i class="ornament o5"></i><i class="gift"></i><i class="gift small"></i></div>';
 
 async function api(path, options = {}) {
   const headers = {};
@@ -86,8 +85,8 @@ function draftFrom(fields) {
 
 function home() {
   const draft = read('christmas-draft', {});
-  show('<section class="hero"><div class="hero-copy"><p class="eyebrow">CHRISTMAS QUIZ</p><h1>圣诞默契局</h1>' +
-    '<p>写下十道关于你的问题，看看朋友有多懂你。</p><a class="button" href="#editor">开始出题 ↓</a></div>' + art + '</section>' +
+  show('<section class="hero"><div class="hero-copy"><p class="eyebrow">写给好友的圣诞邀请</p><h1>圣诞默契局</h1>' +
+    '<p>写下十道关于你的问题，看看朋友有多懂你。</p><a class="button" href="#editor">开始出题 <span aria-hidden="true">↓</span></a></div></section>' +
     '<section class="editor" id="editor"><div class="section-heading"><div><h2>创建我的问卷</h2><p>8 道四选一 · 2 道填空</p></div></div>' +
     '<form><div class="card fields"><label class="field">你的昵称<input name="author" maxlength="24" required placeholder="朋友怎么称呼你？" value="' + escape(draft.author) +
     '"></label><label class="field">问卷标题<input name="title" maxlength="50" required value="' + escape(draft.title ?? '你有多懂我？') +
@@ -199,8 +198,8 @@ async function play(id) {
 }
 
 function completed(quiz, result) {
-  show('<section class="narrow"><h1>挑战完成</h1><div class="card"><h2 class="break">' + escape(quiz.title) +
-    '</h2><p class="big-score">' + result.score + '/10</p><p>你答对了 ' + result.score +
+  show('<section class="narrow"><h1>挑战完成</h1><div class="card score-card"><h2 class="break">' + escape(quiz.title) +
+    '</h2><p class="big-score">' + result.score + '<span> / 10</span></p><p>你答对了 ' + result.score +
     ' 道题，成绩已送达出题人。</p><div class="result-marks">' + result.marks.map((correct, i) =>
       '<span class="mark' + (correct ? '' : ' wrong') + '">第 ' + (i + 1) + ' 题 ' + (correct ? '✓' : '×') + '</span>').join('') +
     '</div></div><a class="button" href="/#editor">我也来出题</a></section>');

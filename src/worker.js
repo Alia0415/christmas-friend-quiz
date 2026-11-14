@@ -1,4 +1,5 @@
 const mime = { 'index.html': 'text/html', 'style.css': 'text/css', 'app.js': 'text/javascript' };
+const images = { 'winter-tree.jpg': 'image/jpeg', 'grain.png': 'image/png' };
 const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const isId = (value) => typeof value === 'string' && uuid.test(value);
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -107,6 +108,11 @@ export default {
       }
     }
     const asset = pathname === '/' ? 'index.html' : pathname.slice(1);
+    if (Object.hasOwn(images, asset)) {
+      return new Response(Uint8Array.fromBase64(assets[asset]), {
+        headers: { 'Content-Type': images[asset], 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' },
+      });
+    }
     if (!Object.hasOwn(mime, asset)) return new Response('Not found', { status: 404 });
     return new Response(assets[asset], {
       headers: { 'Content-Type': mime[asset] + '; charset=utf-8', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' },

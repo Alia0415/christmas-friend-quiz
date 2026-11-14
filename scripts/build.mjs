@@ -3,6 +3,9 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 const assets = Object.fromEntries(await Promise.all(
   ['index.html', 'style.css', 'app.js'].map(async (file) => [file, await readFile('public/' + file, 'utf8')])
 ));
+for (const file of ['winter-tree.jpg', 'grain.png']) {
+  assets[file] = (await readFile('public/' + file)).toString('base64');
+}
 await mkdir('dist/server', { recursive: true });
 await mkdir('dist/.openai', { recursive: true });
 const server = await readFile('src/worker.js', 'utf8');
