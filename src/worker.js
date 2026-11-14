@@ -109,7 +109,8 @@ export default {
     }
     const asset = pathname === '/' ? 'index.html' : pathname.slice(1);
     if (Object.hasOwn(images, asset)) {
-      return new Response(Uint8Array.fromBase64(assets[asset]), {
+      const bytes = Uint8Array.from(atob(assets[asset]), (character) => character.charCodeAt(0));
+      return new Response(bytes, {
         headers: { 'Content-Type': images[asset], 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' },
       });
     }
