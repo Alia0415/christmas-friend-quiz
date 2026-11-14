@@ -185,8 +185,6 @@ function wireExamples(form, saveDraft) {
       select.value = '';
       const input = form.elements.namedItem('q' + n);
       const optionInputs = options.map((_, i) => form.elements.namedItem('q' + n + 'o' + i));
-      if ([input, ...optionInputs].some((field) => field.value.trim()) &&
-          !window.confirm('用这道示例题替换第 ' + n + ' 题的题目和选项？')) return;
       input.value = prompt;
       optionInputs.forEach((field, i) => { field.value = options[i]; });
       for (const radio of form.elements.namedItem('key' + n)) radio.checked = false;
