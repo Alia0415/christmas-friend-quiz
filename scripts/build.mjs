@@ -1,0 +1,10 @@
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+
+const assets = Object.fromEntries(await Promise.all(
+  ['index.html', 'style.css', 'app.js'].map(async (file) => [file, await readFile('public/' + file, 'utf8')])
+));
+await mkdir('dist/server', { recursive: true });
+await mkdir('dist/.openai', { recursive: true });
+const server = await readFile('src/worker.js', 'utf8');
+await writeFile('dist/server/index.js', 'const assets = ' + JSON.stringify(assets) + ';\n' + server);
+await copyFile('.openai/hosting.json', 'dist/.openai/hosting.json');
