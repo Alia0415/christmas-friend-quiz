@@ -13,6 +13,44 @@ const examples = [
   ['心情不好的时候，我通常会怎么做？', ['找朋友聊聊', '听歌散步', '吃点喜欢的东西', '自己安静一会儿']],
   ['收到什么样的礼物，我会最开心？', ['亲手写的信', '我一直想买的东西', '一起出游的计划', '有共同回忆的小物件']],
   ['出门旅行前，我通常怎么做计划？', ['提前排好每天的行程', '只订交通和住宿', '列几个想去的地方', '到了再决定']],
+  ['吃火锅时，我会先点哪样？', ['肥牛卷', '虾滑', '毛肚', '土豆片']],
+  ['这几种水果里，我最爱哪一种？', ['草莓', '芒果', '西瓜', '葡萄']],
+  ['我最想吃哪种甜点？', ['提拉米苏', '芝士蛋糕', '冰淇淋', '蛋挞']],
+  ['点奶茶时，我通常选几分糖？', ['无糖', '三分糖', '半糖', '全糖']],
+  ['吃夜宵时，我更想点什么？', ['烧烤', '泡面', '炸鸡', '粥']],
+  ['我最能接受哪种辣度？', ['完全不辣', '微辣', '中辣', '特辣']],
+  ['我最喜欢哪种早餐？', ['豆浆油条', '面包咖啡', '包子和粥', '一碗面']],
+  ['向朋友推荐聚餐地点时，我会选哪里？', ['火锅店', '日料店', '家常菜馆', '西餐厅']],
+  ['我更喜欢在哪个时间段做事？', ['清早', '上午', '下午', '深夜']],
+  ['放假的第一天，我通常先做什么？', ['补觉', '收拾房间', '约朋友出门', '打开游戏']],
+  ['我更喜欢什么天气？', ['晴天', '阴天', '雨天', '雪天']],
+  ['出门时，我最容易忘带哪样东西？', ['钥匙', '耳机', '雨伞', '充电宝']],
+  ['我最常用哪种方式联系朋友？', ['发文字', '发语音', '直接打电话', '分享表情包']],
+  ['下雨时，我最想做什么？', ['窝在家看剧', '听雨发呆', '去咖啡店坐坐', '撑伞出去散步']],
+  ['平时我最常穿哪种风格？', ['简约休闲', '运动风', '复古风', '偏正式']],
+  ['我更习惯用什么记录生活？', ['拍照片', '录视频', '写日记', '收藏小票或纪念品']],
+  ['我最喜欢听哪类音乐？', ['流行', '摇滚', '民谣', '纯音乐']],
+  ['我最想学会演奏哪种乐器？', ['钢琴', '吉他', '架子鼓', '小提琴']],
+  ['我和朋友一起玩游戏时，更喜欢哪一类？', ['合作闯关', '竞技对战', '解谜推理', '派对小游戏']],
+  ['我更喜欢哪种运动？', ['跑步', '游泳', '打球', '骑行']],
+  ['旅行时，我最想拍下什么？', ['山川风景', '街头小店', '当地美食', '同行好友']],
+  ['坐火车时，我更喜欢哪个位置？', ['靠窗', '靠过道', '坐朋友旁边', '安静人少的位置']],
+  ['逛到一家书店时，我最先看哪一区？', ['小说', '漫画', '旅行随笔', '艺术与设计']],
+  ['我最想养哪种宠物？', ['猫', '狗', '兔子', '鹦鹉']],
+  ['我希望怎么过生日？', ['和家人吃饭', '和好友聚会', '给自己安排一天', '出去旅行']],
+  ['我最期待的圣诞活动是什么？', ['交换礼物', '看圣诞灯饰', '和朋友吃饭', '在家看电影']],
+  ['如果能去看一场现场演出，我会选什么？', ['演唱会', '音乐剧', '脱口秀', '交响音乐会']],
+  ['面对一道难题，我通常先做什么？', ['自己想一会儿', '查资料', '问朋友', '先放一放']],
+  ['朋友压力很大时，我通常会怎么陪他？', ['听他聊聊', '帮他想办法', '约他出门散心', '发消息问候']],
+  ['我更喜欢哪种聚会？', ['两三人的小聚', '热闹的大聚会', '一起做饭', '一起玩桌游']],
+  ['和朋友意见不同时，我通常会怎么做？', ['当面聊清楚', '先冷静一下', '写消息表达', '各自保留看法']],
+  ['别人夸我什么时，我最开心？', ['有趣', '靠谱', '有想法', '很体贴']],
+  ['我最理想的约会是什么样？', ['散步聊天', '去看展览', '一起下厨', '去游乐园']],
+  ['我更喜欢对方用什么方式表达喜欢？', ['直接说出来', '抽时间陪伴', '准备小惊喜', '记住我随口说的小事']],
+  ['我会选什么能力当作超能力？', ['瞬间移动', '隐身', '暂停时间', '听懂动物说话']],
+  ['如果能开一家小店，我会开什么？', ['咖啡店', '书店', '花店', '甜品店']],
+  ['休息时，我最想关掉哪种通知？', ['工作消息', '群聊消息', '购物推送', '社交动态']],
+  ['如果能给自己多一个小时，我会用来做什么？', ['睡觉', '读书', '运动', '做喜欢的小项目']],
 ];
 const exampleOptions = examples.map(([prompt], i) => '<option value="' + i + '">' + prompt + '</option>').join('');
 const params = new URLSearchParams(location.search);
@@ -140,18 +178,16 @@ function starTrack(index) {
 
 function editorQuestion(index, question = {}) {
   const n = index + 1;
-  const isChoice = index < 8;
-  return '<fieldset hidden class="card editor-question game-card"><legend>' + (isChoice ? '四选一' : '填空题') + '</legend>' +
-    (isChoice ? '<label class="field example-picker">示例题<select data-example="' + n + '">' +
-      '<option value="">选择后填入题目和四个选项</option>' + exampleOptions + '</select></label>' : '') +
+  const options = typeof question.answer === 'string' ? [question.answer] : question.options;
+  return '<fieldset hidden class="card editor-question game-card"><legend>四选一</legend>' +
+    '<label class="field example-picker">示例题<select data-example="' + n + '">' +
+      '<option value="">选择后填入题目和四个选项</option>' + exampleOptions + '</select></label>' +
     '<label class="field">题目<input required maxlength="160" name="q' + n + '" value="' + escape(question.prompt) + '" placeholder="写下这个问题"></label>' +
-    (isChoice
-      ? '<p class="hint">填写四个选项，再点选正确答案的字母。</p><div class="choices options">' + letters.map((letter, i) =>
+    '<p class="hint">填写四个选项，再点选正确答案的字母。</p><div class="choices options">' + letters.map((letter, i) =>
         '<div class="option"><input required type="radio" name="key' + n + '" value="' + i + '" aria-label="选项 ' + letter + ' 为正确答案"' +
         (i === question.answer ? ' checked' : '') + '><span aria-hidden="true">' + letter + '</span><input required maxlength="80" name="q' + n + 'o' + i +
-        '" aria-label="选项 ' + letter + '" placeholder="选项 ' + letter + '" value="' + escape(question.options?.[i]) + '"></div>').join('') + '</div>'
-      : '<label class="field options">参考答案<input required maxlength="100" name="key' + n + '" value="' + escape(question.answer) +
-        '" placeholder="输入正确答案"></label><p class="hint">自动判分时忽略大小写、首尾空格及全角半角差异。</p>') + '</fieldset>';
+        '" aria-label="选项 ' + letter + '" placeholder="选项 ' + letter + '" value="' + escape(options?.[i]) + '"></div>').join('') +
+    '</div></fieldset>';
 }
 
 function wireExamples(form, saveDraft) {
@@ -180,8 +216,8 @@ function draftFrom(fields) {
       const key = fields.get('key' + n);
       return {
         prompt: fields.get('q' + n),
-        options: index < 8 ? letters.map((_, i) => fields.get('q' + n + 'o' + i)) : [],
-        answer: index < 8 && key !== null ? Number(key) : key,
+        options: letters.map((_, i) => fields.get('q' + n + 'o' + i)),
+        answer: key === null ? null : Number(key),
       };
     }),
   };
@@ -209,7 +245,7 @@ function home() {
   function go(index) {
     current = index;
     panels.forEach((panel, i) => { panel.hidden = i !== index; });
-    progress.innerHTML = index ? starTrack(index - 1) : '<p class="muted">8 道四选一 · 2 道填空</p>';
+    progress.innerHTML = index ? starTrack(index - 1) : '<p class="muted">10 道四选一 · ' + examples.length + ' 道示例题可选</p>';
     back.hidden = index === 0;
     back.textContent = index === 1 ? '返回设置' : '上一关';
     next.textContent = index === 10 ? '生成邀请链接 ✦' : index ? '下一关 →' : '开始布置 →';

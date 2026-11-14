@@ -66,11 +66,10 @@ async function createQuiz(db, input) {
   const questions = [];
   for (const [index, item] of input.questions.entries()) {
     const prompt = text(item?.prompt, 160);
-    const options = index < 8 && Array.isArray(item?.options) ? item.options.map((option) => text(option, 80)) : [];
-    const answer = index < 8 ? item?.answer : text(item?.answer, 100);
-    const valid = index < 8
-      ? options.length === 4 && options.every(Boolean) && new Set(options.map(normalized)).size === 4 && Number.isInteger(answer) && answer >= 0 && answer < 4
-      : Boolean(answer);
+    const options = Array.isArray(item?.options) ? item.options.map((option) => text(option, 80)) : [];
+    const answer = item?.answer;
+    const valid = options.length === 4 && options.every(Boolean) &&
+      new Set(options.map(normalized)).size === 4 && Number.isInteger(answer) && answer >= 0 && answer < options.length;
     if (!prompt || !valid) return problem('请检查第 ' + (index + 1) + ' 题的题干、选项和正确答案。');
     questions.push({ prompt, options, answer });
   }
@@ -86,11 +85,14 @@ async function submit(db, id, questions, input) {
   if (!name || !isId(attempt) || !Array.isArray(input.answers) || input.answers.length !== questions.length) {
     return problem('请填写昵称并答完 10 道题。');
   }
-  const answers = input.answers.map((answer, index) => index < 8 ? answer : text(answer, 100));
-  if (!answers.every((answer, index) => index < 8 ? Number.isInteger(answer) && answer >= 0 && answer < 4 : Boolean(answer))) {
+  const answers = input.answers.map((answer, index) => questions[index].options.length ? answer : text(answer, 100));
+  if (!answers.every((answer, index) => {
+    const optionCount = questions[index].options.length;
+    return optionCount ? Number.isInteger(answer) && answer >= 0 && answer < optionCount : Boolean(answer);
+  })) {
     return problem('有未填写或无效的答案。');
   }
-  const marks = questions.map((question, index) => index < 8
+  const marks = questions.map((question, index) => question.options.length
     ? answers[index] === question.answer
     : normalized(answers[index]) === normalized(question.answer));
   const score = marks.filter(Boolean).length;
