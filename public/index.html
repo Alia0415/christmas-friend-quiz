@@ -6,13 +6,18 @@
   <meta name="theme-color" content="#0b111e">
   <meta name="description" content="写下十道关于你的问题，邀请好友一起玩圣诞默契测试。">
   <title>圣诞默契局</title>
-  <link rel="stylesheet" href="/style.css?v=5">
-  <script type="module" src="/app.js?v=6"></script>
+  <link rel="stylesheet" href="/style.css?v=6">
+  <script type="module" src="/app.js?v=7"></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="/" aria-label="圣诞默契局首页"><span aria-hidden="true">✦</span> 圣诞默契局</a>
-    <a class="nav-link" href="/?mine">我的问卷</a>
+    <div class="header-actions">
+      <button class="nav-link music-toggle" type="button" aria-label="背景音乐" aria-pressed="false" hidden>
+        <span aria-hidden="true">♫</span> 音乐关
+      </button>
+      <a class="nav-link" href="/?mine">我的问卷</a>
+    </div>
   </header>
   <main id="app" class="shell"><p role="status">正在加载…</p></main>
   <footer>圣诞默契局 <span aria-hidden="true">✧</span></footer>

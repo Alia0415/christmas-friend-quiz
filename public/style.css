@@ -24,6 +24,9 @@ h1:focus{outline:none}
 .brand span{display:grid;place-items:center;width:33px;height:33px;border:1px solid #e7bb7555;border-radius:50%;color:var(--gold);font-size:18px}
 .nav-link{font-size:14px;border:1px solid #abbacf40;border-radius:8px;padding:7px 14px;color:#dce3ee}
 .nav-link:hover{color:var(--gold);border-color:#f6ca8580}
+.header-actions{display:flex;align-items:center;gap:8px}
+.music-toggle{cursor:pointer;min-height:44px;background:#172235}
+.music-toggle[aria-pressed=true]{color:var(--gold);border-color:#f6ca8580}
 .shell{max-width:1160px;margin:auto;padding:0 28px 28px;min-height:75vh}
 .hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(400px,51vw,540px);overflow:hidden;border:1px solid #61738b52;border-radius:18px;background:#13283d;box-shadow:0 22px 65px #0307107d}
 .hero::before,.hero::after{content:"";position:absolute;inset:0;z-index:-1}
@@ -126,6 +129,10 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px}
 footer span{color:var(--gold)}
 @media(max-width:650px){
  .site-header{height:62px;padding:0 16px}
+ .header-actions{gap:6px}
+ .header-actions .nav-link{padding-inline:8px;font-size:13px}
+ .brand{gap:6px;font-size:15px;letter-spacing:0}
+ .brand span{width:28px;height:28px}
  .shell{padding:0 14px 18px}
  .hero{min-height:clamp(464px,120vw,565px);align-items:end;border-radius:14px}
  .hero::before{background-position:75% 52%}
