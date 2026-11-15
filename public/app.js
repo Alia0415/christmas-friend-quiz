@@ -345,13 +345,70 @@ function wireCopy() {
   });
 }
 
+const qrPanel = '<div class="invitation-qr"><img hidden width="180" height="180" alt="扫码打开好友答题页">' +
+  '<p class="hint" role="status"></p><div class="actions" hidden>' +
+  '<button class="button secondary" type="button" data-share-qr hidden>分享二维码</button>' +
+  '<a class="button secondary" download="圣诞默契局-答题二维码.png">保存二维码</a></div></div>';
+
+async function showInvitationQR(id) {
+  const panel = app.querySelector('.invitation-qr');
+  const status = panel.querySelector('[role="status"]');
+  status.textContent = '正在生成二维码…';
+  try {
+    const { default: qrcode } = await import('/qrcode.mjs');
+    const qr = qrcode(0, 'M');
+    qr.addData(invitation(id));
+    qr.make();
+    const count = qr.getModuleCount();
+    const canvas = document.createElement('canvas');
+    const scale = 8;
+    const margin = 4;
+    canvas.width = canvas.height = (count + 2 * margin) * scale;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#000';
+    for (let row = 0; row < count; row++) {
+      for (let col = 0; col < count; col++) {
+        if (qr.isDark(row, col)) context.fillRect((col + margin) * scale, (row + margin) * scale, scale, scale);
+      }
+    }
+    const url = canvas.toDataURL('image/png');
+    const image = panel.querySelector('img');
+    const download = panel.querySelector('a');
+    image.src = download.href = url;
+    image.hidden = false;
+    status.textContent = '好友扫码即可答题。也可以长按二维码保存。';
+    panel.querySelector('.actions').hidden = false;
+
+    if (navigator.canShare && navigator.share) {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const files = [new File([blob], download.download, { type: 'image/png' })];
+        if (!navigator.canShare({ files })) return;
+        const share = panel.querySelector('[data-share-qr]');
+        share.hidden = false;
+        share.addEventListener('click', async () => {
+          try { await navigator.share({ files }); }
+          catch (error) {
+            if (error.name !== 'AbortError') status.textContent = '请保存二维码图片后转发。';
+          }
+        });
+      }, 'image/png');
+    }
+  } catch {
+    status.textContent = '二维码生成失败，可以复制答题链接分享。';
+  }
+}
+
 function published(quiz) {
   show('<section class="narrow"><h1>问卷已发布</h1><div class="card"><h2 class="break">' + escape(quiz.title) + '</h2>' +
-    linkField('发给好友的答题链接', invitation(quiz.id), '复制答题链接') + '</div><div class="card">' +
+    linkField('发给好友的答题链接', invitation(quiz.id), '复制答题链接') + qrPanel + '</div><div class="card">' +
     linkField('出题人专属链接', dashboard(quiz.id, quiz.secret), '复制成绩链接') +
     '<p class="hint">换设备时可用这个链接查看成绩，请自行保存。</p></div><a class="button" href="' +
     escape(dashboard(quiz.id, quiz.secret)) + '">查看成绩</a></section>');
   wireCopy();
+  void showInvitationQR(quiz.id);
 }
 
 function mine() {
@@ -477,8 +534,9 @@ async function results(id) {
           (item.marks[i] ? '' : ' wrong') + '">' + (item.marks[i] ? '答对' : '答错') + '</span> 好友填了 ' +
           escape(answerText(question, item.answers[i])) + ' · 参考答案 ' + escape(answerText(question, question.answer)) + '</li>').join('') + '</ol></details>').join('')
       : '<p>还没有好友提交答案。复制邀请链接发给朋友吧。</p>') + '</div><div class="card">' +
-    linkField('发给好友的答题链接', invitation(id), '复制答题链接') + '</div></section>');
+    linkField('发给好友的答题链接', invitation(id), '复制答题链接') + qrPanel + '</div></section>');
   wireCopy();
+  void showInvitationQR(id);
   const refresh = app.querySelector('#refresh');
   refresh.addEventListener('click', async () => {
     refresh.disabled = true;

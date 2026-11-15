@@ -147,6 +147,8 @@ input[type=radio]{accent-color:var(--gold);width:18px;height:18px;margin:0;flex:
 .leaderboard li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
 .leaderboard span{overflow-wrap:anywhere}
 .leaderboard strong{color:var(--gold)}
+.invitation-qr{margin-top:18px}
+.invitation-qr img{display:block;max-width:100%;height:auto;background:#fff;border-radius:6px}
 .review{margin:10px 0;padding-left:24px}
 .review li{margin:8px 0}
 .break{overflow-wrap:anywhere}
