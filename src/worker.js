@@ -57,7 +57,26 @@ async function readBody(request) {
   try { return JSON.parse(body + decoder.decode()); } catch { return null; }
 }
 
-async function createQuiz(db, input) {
+function sqlStore(db, dialect) {
+  const conflict = dialect === 'mysql' ? 'ON DUPLICATE KEY UPDATE attempt_id = attempt_id' : 'ON CONFLICT (quiz_id, attempt_id) DO NOTHING';
+  return {
+    create: (id, secretHash, title, author, questions) => db.prepare('INSERT INTO quizzes VALUES (?, ?, ?, ?, ?)').bind(id, secretHash, title, author, questions).run(),
+    quiz: (id) => db.prepare('SELECT * FROM quizzes WHERE id = ?').bind(id).first(),
+    attempt: (id, attempt) => db.prepare('SELECT score, marks FROM submissions WHERE quiz_id = ? AND attempt_id = ?').bind(id, attempt).first(),
+    async submit(id, attempt, name, answers, marks, score, createdAt) {
+      await db.prepare('INSERT INTO submissions VALUES (?, ?, ?, ?, ?, ?, ?) ' + conflict)
+        .bind(id, attempt, name, answers, marks, score, createdAt).run();
+      return this.attempt(id, attempt);
+    },
+    async list(id, details) {
+      const fields = details ? 'name, answers, marks, score, created_at' : 'name, score';
+      const { results } = await db.prepare('SELECT ' + fields + ' FROM submissions WHERE quiz_id = ? ORDER BY score DESC, created_at ASC, attempt_id ASC').bind(id).all();
+      return results;
+    },
+  };
+}
+
+async function createQuiz(store, input) {
   const title = text(input?.title, 50);
   const author = text(input?.author, 24);
   if (!title || !author || !Array.isArray(input.questions) || input.questions.length !== 10) {
@@ -75,11 +94,11 @@ async function createQuiz(db, input) {
   }
   const id = crypto.randomUUID();
   const secret = crypto.randomUUID();
-  await db.prepare('INSERT INTO quizzes VALUES (?, ?, ?, ?, ?)').bind(id, await hash(secret), title, author, JSON.stringify(questions)).run();
+  await store.create(id, await hash(secret), title, author, JSON.stringify(questions));
   return json({ id, secret, title, author }, 201);
 }
 
-async function submit(db, id, questions, input, dialect) {
+async function submit(store, id, questions, input) {
   const name = text(input?.name, 24);
   const attempt = input?.attempt;
   if (!name || !isId(attempt) || !Array.isArray(input.answers) || input.answers.length !== questions.length) {
@@ -96,39 +115,36 @@ async function submit(db, id, questions, input, dialect) {
     ? answers[index] === question.answer
     : normalized(answers[index]) === normalized(question.answer));
   const score = marks.filter(Boolean).length;
-  const conflict = dialect === 'mysql' ? 'ON DUPLICATE KEY UPDATE attempt_id = attempt_id' : 'ON CONFLICT (quiz_id, attempt_id) DO NOTHING';
-  await db.prepare('INSERT INTO submissions VALUES (?, ?, ?, ?, ?, ?, ?) ' + conflict)
-    .bind(id, attempt, name, JSON.stringify(answers), JSON.stringify(marks), score, new Date().toISOString()).run();
-  const saved = await db.prepare('SELECT score, marks FROM submissions WHERE quiz_id = ? AND attempt_id = ?').bind(id, attempt).first();
+  const saved = await store.submit(id, attempt, name, JSON.stringify(answers), JSON.stringify(marks), score, new Date().toISOString());
   return json({ score: saved.score, marks: JSON.parse(saved.marks) });
 }
 
-async function api(request, db, path, dialect) {
-  if (path === '/api/quizzes' && request.method === 'POST') return createQuiz(db, await readBody(request));
+async function api(request, store, path) {
+  if (path === '/api/quizzes' && request.method === 'POST') return createQuiz(store, await readBody(request));
   const [, id, action] = path.match(/^\/api\/quizzes\/([^/]+)(?:\/(results|submit|leaderboard))?$/) || [];
   if (!isId(id)) return problem('找不到这份问卷。', 404);
-  const row = await db.prepare('SELECT * FROM quizzes WHERE id = ?').bind(id).first();
+  const row = await store.quiz(id);
   if (!row) return problem('找不到这份问卷。', 404);
   const questions = JSON.parse(row.questions);
   const { title, author } = row;
   if (!action && request.method === 'GET') {
     return json({ title, author, questions: questions.map(({ prompt, options }) => ({ prompt, options })) });
   }
-  if (action === 'submit' && request.method === 'POST') return submit(db, id, questions, await readBody(request), dialect);
+  if (action === 'submit' && request.method === 'POST') return submit(store, id, questions, await readBody(request));
   if (action === 'leaderboard' && request.method === 'POST') {
     const attempt = (await readBody(request))?.attempt;
     if (!isId(attempt)) return problem('提交答案后即可查看排行榜。', 403);
-    const submission = await db.prepare('SELECT 1 FROM submissions WHERE quiz_id = ? AND attempt_id = ?').bind(id, attempt).first();
+    const submission = await store.attempt(id, attempt);
     if (!submission) return problem('提交答案后即可查看排行榜。', 403);
-    const { results } = await db.prepare('SELECT name, score FROM submissions WHERE quiz_id = ? ORDER BY score DESC, created_at ASC, attempt_id ASC').bind(id).all();
-    return json({ entries: results, total: questions.length });
+    const results = await store.list(id, false);
+    return json({ entries: results.map(({ name, score }) => ({ name, score })), total: questions.length });
   }
   if (action === 'results' && request.method === 'GET') {
     const secret = request.headers.get('Authorization')?.replace(/^Bearer /, '');
     if (!isId(secret) || await hash(secret) !== row.secret_hash) return problem('请使用出题人专属链接查看成绩。', 403);
-    const { results } = await db.prepare('SELECT name, answers, marks, score, created_at FROM submissions WHERE quiz_id = ? ORDER BY score DESC, created_at ASC, attempt_id ASC').bind(id).all();
-    return json({ title, author, questions, submissions: results.map((item) => ({
-      ...item, answers: JSON.parse(item.answers), marks: JSON.parse(item.marks),
+    const results = await store.list(id, true);
+    return json({ title, author, questions, submissions: results.map(({ name, answers, marks, score, created_at }) => ({
+      name, score, created_at, answers: JSON.parse(answers), marks: JSON.parse(marks),
     })) });
   }
   return problem('这个操作不可用。', 405);
@@ -138,7 +154,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith('/api/')) {
-      try { return await api(request, env.DB, pathname, env.DB_DIALECT); }
+      try { return await api(request, env.QUIZ_STORE ?? sqlStore(env.DB, env.DB_DIALECT), pathname); }
       catch (error) {
         console.error(error);
         return problem('暂时无法保存或读取数据，请稍后重试。', 500);
