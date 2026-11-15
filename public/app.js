@@ -82,12 +82,22 @@ const read = (key, fallback) => {
   catch { return fallback; }
 };
 const save = (key, value) => {
-  try { localStorage.setItem(key, JSON.stringify(value)); }
-  catch { /* A management link is still available when storage is disabled. */ }
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
 };
 const invitation = (id) => location.origin + '/?quiz=' + encodeURIComponent(id);
 const dashboard = (id, secret) => location.origin + '/?results=' + encodeURIComponent(id) + '#' + encodeURIComponent(secret);
 const errorSlot = '<p class="error" role="alert"></p>';
+
+function rememberQuiz(quiz) {
+  const quizzes = read('christmas-mine', []);
+  if (quizzes.some(({ id, secret }) => id === quiz.id && secret === quiz.secret)) return true;
+  return save('christmas-mine', [quiz, ...quizzes.filter(({ id }) => id !== quiz.id)]);
+}
 
 function addSnow() {
   const snowfall = document.querySelector('.snowfall');
@@ -349,8 +359,6 @@ function home() {
       if (!validate(index)) return;
     }
     const quiz = await api('', { body: data });
-    const mine = read('christmas-mine', []);
-    save('christmas-mine', [quiz, ...mine]);
     save('christmas-draft', {});
     published(quiz);
   });
@@ -474,11 +482,13 @@ async function showInvitationQR(id, author) {
 }
 
 function published(quiz) {
-  show('<section class="narrow"><h1>问卷已发布</h1><div class="card"><h2 class="break">' + escape(quiz.title) + '</h2>' +
-    linkField('发给好友的答题链接', invitation(quiz.id), '复制答题链接') + qrPanel + '</div><div class="card">' +
+  const remembered = rememberQuiz(quiz);
+  show('<section class="narrow"><h1>问卷已发布</h1><div class="card"><h2>保存你的成绩入口</h2>' +
     linkField('出题人专属链接', dashboard(quiz.id, quiz.secret), '复制成绩链接') +
-    '<p class="hint">换设备时可用这个链接查看成绩，请自行保存。</p></div><a class="button" href="' +
-    escape(dashboard(quiz.id, quiz.secret)) + '">查看成绩</a></section>');
+    '<p class="hint">' + (remembered ? '已加入当前浏览器的「我的问卷」。' : '当前浏览器无法保存到「我的问卷」。') +
+    ' 请自己留存这条链接，换设备后也能查看成绩。</p><a class="button secondary" href="' +
+    escape(dashboard(quiz.id, quiz.secret)) + '">查看成绩</a></div><div class="card"><h2>邀请好友答题</h2>' +
+    linkField('发给好友的答题链接', invitation(quiz.id), '复制答题链接') + qrPanel + '</div></section>');
   wireCopy();
   void showInvitationQR(quiz.id, quiz.author);
 }
@@ -488,8 +498,21 @@ function mine() {
   show('<section class="narrow"><h1>我的问卷</h1>' + (quizzes.length
     ? quizzes.map((quiz) => '<article class="card"><h3 class="break">' + escape(quiz.title) + '</h3><div class="actions"><a class="button" href="' +
       escape(dashboard(quiz.id, quiz.secret)) + '">查看成绩</a><a class="button secondary" href="' + escape(invitation(quiz.id)) + '">打开答题页</a></div></article>').join('')
-    : '<div class="card"><p>这里会显示你用当前浏览器创建的问卷。</p><div class="actions"><a class="button" href="/#editor">创建问卷</a></div></div>') +
-    '</section>');
+    : '<div class="card"><p>当前浏览器还没有保存的问卷。</p><div class="actions"><a class="button" href="/#editor">创建问卷</a></div></div>') +
+    '<form class="card"><h2>找回已发布的问卷</h2><label class="field">出题人专属链接' +
+    '<input type="url" name="management" required placeholder="粘贴发布时复制的成绩链接"></label>' +
+    '<p class="hint">换手机或换浏览器后，可以用完整的出题人专属链接找回问卷。</p>' + errorSlot +
+    '<div class="actions"><button class="button secondary" type="submit">找回并查看成绩</button></div></form></section>');
+  wireForm(app.querySelector('form'), (fields) => {
+    const link = new URL(fields.get('management').trim());
+    const id = link.searchParams.get('results');
+    const secret = link.hash.slice(1);
+    const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+    if (link.origin !== location.origin || !uuid.test(id ?? '') || !uuid.test(secret)) {
+      throw new Error('请粘贴当前网站的完整出题人专属链接。');
+    }
+    location.assign(dashboard(id, secret));
+  });
 }
 
 async function play(id) {
@@ -628,8 +651,11 @@ function answerText(question, answer) {
 async function results(id) {
   const secret = location.hash.slice(1) || read('christmas-mine', []).find((item) => item.id === id)?.secret;
   const quiz = await api('/' + encodeURIComponent(id) + '/results', { secret });
+  const remembered = rememberQuiz({ id, secret, title: quiz.title, author: quiz.author });
   show('<section class="narrow"><h1>好友答题情况</h1><div class="card"><h2 class="break">' + escape(quiz.title) +
-    '</h2><p class="muted">已有 ' + quiz.submissions.length + ' 人次提交</p><div class="actions"><button class="button" type="button" id="refresh">刷新成绩</button></div>' +
+    '</h2><p class="muted">已有 ' + quiz.submissions.length + ' 人次提交</p>' +
+    (remembered ? '' : '<p class="hint">当前浏览器无法保存到「我的问卷」，请留存出题人专属链接。</p>') +
+    '<div class="actions"><button class="button" type="button" id="refresh">刷新成绩</button></div>' +
     errorSlot + '</div><div class="card"><h2>默契排行榜</h2>' + (quiz.submissions.length
       ? ranked(quiz.submissions, quiz.questions.length).map((item) => '<details class="result-row"><summary>第 ' + item.rank + ' 名　' +
         escape(item.name) + '　' + item.accuracy + '%　<time>' + new Date(item.created_at).toLocaleString('zh-CN') + '</time></summary><ol class="review">' +
