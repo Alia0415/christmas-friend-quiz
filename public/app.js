@@ -345,12 +345,64 @@ function wireCopy() {
   });
 }
 
-const qrPanel = '<div class="invitation-qr"><img hidden width="180" height="180" alt="扫码打开好友答题页">' +
+const qrPanel = '<div class="invitation-qr"><img hidden width="280" height="350" alt="圣诞邀请卡，扫码打开好友答题页">' +
   '<p class="hint" role="status"></p><div class="actions" hidden>' +
   '<button class="button secondary" type="button" data-share-qr hidden>分享二维码</button>' +
-  '<a class="button secondary" download="圣诞默契局-答题二维码.png">保存二维码</a></div></div>';
+  '<a class="button secondary" download="圣诞默契局-邀请卡.png">保存二维码</a></div></div>';
 
-async function showInvitationQR(id) {
+async function drawInvitationCard(qr, author) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 900;
+  canvas.height = 1125;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#12392d';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const art = new Image();
+  art.src = '/invite-art.jpg';
+  try {
+    await art.decode();
+    context.drawImage(art, 0, 0, canvas.width, canvas.height);
+  } catch {
+    // Keep the card available when the illustration cannot load.
+  }
+
+  context.strokeStyle = '#c5a773';
+  context.lineWidth = 2;
+  context.strokeRect(30, 30, 840, 1065);
+  context.strokeStyle = '#c5a77366';
+  context.strokeRect(39, 39, 822, 1047);
+  context.textAlign = 'center';
+  context.fillStyle = '#edcb8b';
+  context.font = '26px Georgia, serif';
+  context.fillText('✦', 450, 85);
+  context.fillStyle = '#fff2d9';
+  context.font = 'bold 60px "Songti SC", SimSun, serif';
+  context.fillText('圣诞默契局', 450, 145);
+  context.fillStyle = '#f5d89e';
+  context.font = '28px "PingFang SC", "Microsoft YaHei", sans-serif';
+  context.fillText(author ? author + ' 邀请你来挑战' : '好友默契挑战', 450, 184, 730);
+
+  const count = qr.getModuleCount();
+  const margin = 4;
+  const scale = Math.floor(300 / (count + 2 * margin));
+  const size = (count + 2 * margin) * scale;
+  const left = Math.floor((canvas.width - size) / 2);
+  const top = 710;
+  context.fillStyle = '#fff';
+  context.fillRect(left, top, size, size);
+  context.fillStyle = '#000';
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      if (qr.isDark(row, col)) context.fillRect(left + (col + margin) * scale, top + (row + margin) * scale, scale, scale);
+    }
+  }
+  context.fillStyle = '#fff2d9';
+  context.font = '30px "PingFang SC", "Microsoft YaHei", sans-serif';
+  context.fillText('扫码开始挑战', 450, 1045);
+  return canvas;
+}
+
+async function showInvitationQR(id, author) {
   const panel = app.querySelector('.invitation-qr');
   const status = panel.querySelector('[role="status"]');
   status.textContent = '正在生成二维码…';
@@ -359,20 +411,7 @@ async function showInvitationQR(id) {
     const qr = qrcode(0, 'M');
     qr.addData(invitation(id));
     qr.make();
-    const count = qr.getModuleCount();
-    const canvas = document.createElement('canvas');
-    const scale = 8;
-    const margin = 4;
-    canvas.width = canvas.height = (count + 2 * margin) * scale;
-    const context = canvas.getContext('2d');
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = '#000';
-    for (let row = 0; row < count; row++) {
-      for (let col = 0; col < count; col++) {
-        if (qr.isDark(row, col)) context.fillRect((col + margin) * scale, (row + margin) * scale, scale, scale);
-      }
-    }
+    const canvas = await drawInvitationCard(qr, author);
     const url = canvas.toDataURL('image/png');
     const image = panel.querySelector('img');
     const download = panel.querySelector('a');
@@ -408,7 +447,7 @@ function published(quiz) {
     '<p class="hint">换设备时可用这个链接查看成绩，请自行保存。</p></div><a class="button" href="' +
     escape(dashboard(quiz.id, quiz.secret)) + '">查看成绩</a></section>');
   wireCopy();
-  void showInvitationQR(quiz.id);
+  void showInvitationQR(quiz.id, quiz.author);
 }
 
 function mine() {
@@ -536,7 +575,7 @@ async function results(id) {
       : '<p>还没有好友提交答案。复制邀请链接发给朋友吧。</p>') + '</div><div class="card">' +
     linkField('发给好友的答题链接', invitation(id), '复制答题链接') + qrPanel + '</div></section>');
   wireCopy();
-  void showInvitationQR(id);
+  void showInvitationQR(id, quiz.author);
   const refresh = app.querySelector('#refresh');
   refresh.addEventListener('click', async () => {
     refresh.disabled = true;

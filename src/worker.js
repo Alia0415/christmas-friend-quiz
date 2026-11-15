@@ -1,5 +1,5 @@
 const mime = { 'index.html': 'text/html', 'style.css': 'text/css', 'app.js': 'text/javascript', 'qrcode.mjs': 'text/javascript' };
-const images = { 'winter-tree.jpg': 'image/jpeg', 'snow-village.jpg': 'image/jpeg', 'grain.png': 'image/png' };
+const images = { 'winter-tree.jpg': 'image/jpeg', 'snow-village.jpg': 'image/jpeg', 'invite-art.jpg': 'image/jpeg', 'grain.png': 'image/png' };
 let musicBytes;
 
 function musicResponse(request) {
