@@ -128,6 +128,82 @@ input[type=radio]{accent-color:var(--gold);width:18px;height:18px;margin:0;flex:
 .celebration span:nth-child(3){animation-delay:160ms}
 @keyframes deal-card{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes light-star{from{opacity:.35;transform:scale(.72)}65%{transform:scale(1.17)}to{opacity:1;transform:none}}
+
+html:has(.result-reveal[open]){overflow:hidden}
+.result-reveal{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;overflow:hidden;isolation:isolate;
+  color:#fff2d6;background:#080e19;
+  animation:reveal-fade var(--reveal-duration) ease both;
+}
+.result-reveal::backdrop{background:#080e19}
+.reveal-scene{position:absolute;inset:0;z-index:-1;container-type:size;overflow:hidden}
+.reveal-frame{
+  --frame-width:max(100cqw,150cqh);
+  position:absolute;width:var(--frame-width);aspect-ratio:3/2;
+  top:clamp(calc(100% - var(--frame-width) / 1.5),calc(17% - var(--frame-width) * .111),0px);
+  left:clamp(calc(100% - var(--frame-width)),calc(50% - var(--frame-width) * .718),0px);
+  transform-origin:71.8% 16.6%;
+  animation:reveal-focus var(--reveal-duration) cubic-bezier(.22,.61,.36,1) both;
+}
+.reveal-frame img{display:block;width:100%;height:100%}
+.reveal-star{
+  position:absolute;top:16.6%;left:71.8%;width:19%;aspect-ratio:1;
+  background:radial-gradient(circle,#fff8de 0%,#ffcf79aa 5%,#ffae4036 22%,transparent 64%);
+  mix-blend-mode:screen;
+  animation:reveal-star var(--reveal-duration) ease-out both;
+}
+.reveal-bokeh{
+  position:absolute;inset:-5%;filter:blur(4px);mix-blend-mode:screen;
+  background:
+    radial-gradient(circle at 4% 34%,#ffe6a6bd 0, #e8a14250 3%,transparent 5%),
+    radial-gradient(circle at 12% 77%,#f7bd689e 0,#b86b3738 2%,transparent 4%),
+    radial-gradient(circle at 95% 16%,#ffdd9cc7 0,#e8a14240 3%,transparent 6%),
+    radial-gradient(circle at 85% 67%,#ffd88d8c 0,#d18e4540 2%,transparent 4%),
+    radial-gradient(circle at 91% 88%,#efb164a8 0,#bc7b4940 3%,transparent 6%);
+  animation:reveal-bokeh var(--reveal-duration) ease-out both;
+}
+.reveal-grain{
+  position:absolute;inset:0;
+  background:linear-gradient(0deg,#080e19 0%,#080e19b8 17%,transparent 51%),
+    radial-gradient(ellipse at 50% 42%,transparent 32%,#080e1970 100%);
+}
+.reveal-grain::after{
+  content:"";position:absolute;inset:0;background:url('/grain.png');opacity:.23;mix-blend-mode:soft-light;
+}
+.reveal-caption{
+  position:absolute;inset:auto 16px max(7%,env(safe-area-inset-bottom)) 16px;
+  text-align:center;text-shadow:0 2px 24px #080e19;
+}
+.reveal-caption h2{font-size:clamp(1.65rem,7vw,3rem);letter-spacing:.1em}
+.reveal-progress{width:68px;height:2px;margin:18px auto 0;background:#ffdea244;border-radius:2px;overflow:hidden}
+.reveal-progress::after{
+  content:"";display:block;height:100%;background:#ffdea2;transform-origin:left;
+  animation:reveal-progress var(--reveal-duration) linear both;
+}
+.reveal-skip{
+  position:absolute;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));
+  min-height:44px;padding:0 14px;border:1px solid #fff1d156;border-radius:24px;
+  color:#fff2d6;background:#080e19b8;cursor:pointer;font-size:14px;
+}
+.reveal-skip:hover{background:#23222e}
+@keyframes reveal-fade{0%{opacity:0}9%,88%{opacity:1}100%{opacity:.1}}
+@keyframes reveal-focus{
+  0%{transform:scale(1.14);filter:blur(14px) brightness(.45)}
+  56%{filter:blur(0) brightness(.95)}
+  100%{transform:scale(1);filter:brightness(1.14)}
+}
+@keyframes reveal-bokeh{
+  from{opacity:.9;transform:scale(1.02)}
+  to{opacity:.23;transform:scale(1.15)}
+}
+@keyframes reveal-star{
+  0%,50%{opacity:0;transform:translate(-50%,-50%) scale(.55)}
+  71%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+  100%{opacity:.57;transform:translate(-50%,-50%) scale(.9)}
+}
+@keyframes reveal-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
 .prompt{font-weight:800;font-size:1.18rem;margin-bottom:15px;overflow-wrap:anywhere}
 .score-card{position:relative;isolation:isolate;overflow:hidden;border-color:#a95b5d;background:radial-gradient(ellipse at 50% 10%,#a6303c,#621f30 88%);text-align:center}
 .score-card::before{content:"";position:absolute;inset:0;z-index:-1;background:url('/grain.png') repeat;opacity:.3;mix-blend-mode:soft-light;pointer-events:none}

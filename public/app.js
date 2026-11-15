@@ -506,11 +506,42 @@ async function play(id) {
           body: { name: state.name, answers: state.answers, attempt: state.attempt },
         });
         save(storageKey, state);
+        await playResultReveal();
         completed(quiz, state.result, id, state.attempt);
       } else step(index + 1);
     });
   }
   step(-1);
+}
+
+async function playResultReveal() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const duration = 3400;
+  const dialog = document.createElement('dialog');
+  if (typeof dialog.showModal !== 'function') return;
+  dialog.className = 'result-reveal';
+  dialog.setAttribute('aria-labelledby', 'reveal-title');
+  dialog.style.setProperty('--reveal-duration', duration + 'ms');
+  dialog.innerHTML = '<div class="reveal-scene" aria-hidden="true"><div class="reveal-frame">' +
+    '<img src="/winter-tree.jpg" alt=""><span class="reveal-star"></span></div>' +
+    '<div class="reveal-bokeh"></div><div class="reveal-grain"></div></div>' +
+    '<div class="reveal-caption"><h2 id="reveal-title">点亮你们的默契</h2>' +
+    '<div class="reveal-progress" aria-hidden="true"></div></div>' +
+    '<form method="dialog"><button class="reveal-skip" autofocus>跳过动画 <span aria-hidden="true">→</span></button></form>';
+  document.body.append(dialog);
+  try {
+    dialog.showModal();
+    await new Promise((resolve) => {
+      const timer = window.setTimeout(() => dialog.close(), duration);
+      dialog.addEventListener('close', () => {
+        window.clearTimeout(timer);
+        resolve();
+      }, { once: true });
+    });
+  } finally {
+    dialog.remove();
+  }
 }
 
 function ranked(entries, total) {
