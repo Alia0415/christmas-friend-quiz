@@ -32,6 +32,10 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { 'C
 const problem = (message, status = 400) => json({ message }, status);
 const text = (value, max) => typeof value === 'string' && value.trim().length <= max ? value.trim() : '';
 const normalized = (value) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+function questionKey(prompt) {
+  const compact = prompt.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+  return compact.replace(/[?!.。]+$/, '') || compact;
+}
 
 async function hash(value) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -83,6 +87,7 @@ async function createQuiz(store, input) {
     return problem('请填写昵称、问卷标题和全部 10 道题。');
   }
   const questions = [];
+  const usedQuestions = new Map();
   for (const [index, item] of input.questions.entries()) {
     const prompt = text(item?.prompt, 160);
     const options = Array.isArray(item?.options) ? item.options.map((option) => text(option, 80)) : [];
@@ -90,6 +95,11 @@ async function createQuiz(store, input) {
     const valid = options.length === 4 && options.every(Boolean) &&
       new Set(options.map(normalized)).size === 4 && Number.isInteger(answer) && answer >= 0 && answer < options.length;
     if (!prompt || !valid) return problem('请检查第 ' + (index + 1) + ' 题的题干、选项和正确答案。');
+    const key = questionKey(prompt);
+    if (usedQuestions.has(key)) {
+      return problem('第 ' + (index + 1) + ' 题和第 ' + usedQuestions.get(key) + ' 题重复了，请换一道。');
+    }
+    usedQuestions.set(key, index + 1);
     questions.push({ prompt, options, answer });
   }
   const id = crypto.randomUUID();

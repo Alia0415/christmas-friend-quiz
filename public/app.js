@@ -210,6 +210,24 @@ function editorQuestion(index, question = {}) {
     '</div></fieldset>';
 }
 
+function questionKey(prompt) {
+  const compact = prompt.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+  return compact.replace(/[?!.。]+$/, '') || compact;
+}
+
+function updateExamples(select, questions, index) {
+  if (!select) return;
+  const keys = questions.map(({ prompt }) => questionKey(prompt));
+  for (const option of select.options) {
+    if (option.value === '') continue;
+    const [prompt] = examples[Number(option.value)];
+    const key = questionKey(prompt);
+    const usedAt = keys.findIndex((other, i) => i !== index && other === key);
+    option.disabled = usedAt >= 0;
+    option.textContent = usedAt < 0 ? prompt : prompt + '（第 ' + (usedAt + 1) + ' 题已用）';
+  }
+}
+
 function wireExamples(form, saveDraft) {
   form.querySelectorAll('[data-example]').forEach((select) => {
     const n = select.dataset.example;
@@ -260,7 +278,13 @@ function home() {
   const back = form.querySelector('#editor-back');
   const next = form.querySelector('[type=submit]');
   let current = Number.isInteger(draft.step) && draft.step >= 0 && draft.step < panels.length ? draft.step : 0;
-  const saveDraft = () => save('christmas-draft', { ...draftFrom(new FormData(form)), step: current });
+  const saveDraft = ({ target } = {}) => {
+    const data = draftFrom(new FormData(form));
+    save('christmas-draft', { ...data, step: current });
+    if (!target || target.name === 'q' + current) {
+      updateExamples(form.querySelector('[data-example="' + current + '"]'), data.questions, current - 1);
+    }
+  };
 
   function go(index) {
     current = index;
@@ -292,6 +316,15 @@ function home() {
   wireForm(form, async (fields) => {
     const data = draftFrom(fields);
     function validate(index) {
+      const question = data.questions[index - 1];
+      const key = question && questionKey(question.prompt);
+      const repeatedAt = key ? data.questions.findIndex((other, i) =>
+        i !== index - 1 && questionKey(other.prompt) === key) : -1;
+      if (repeatedAt >= 0) {
+        if (current !== index) go(index);
+        form.elements.namedItem('q' + index).focus();
+        throw new Error('这道题和第 ' + (repeatedAt + 1) + ' 题重复了，请换一道。');
+      }
       const invalid = [...panels[index].querySelectorAll('input')].find((input) =>
         !input.validity.valid || (input.type !== 'radio' && !input.value.trim()));
       if (invalid) {
@@ -302,7 +335,7 @@ function home() {
         invalid.reportValidity();
         return false;
       }
-      const options = data.questions[index - 1]?.options;
+      const options = question?.options;
       if (options?.length && new Set(options.map((option) =>
         option.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase())).size !== 4) {
         if (current !== index) go(index);
