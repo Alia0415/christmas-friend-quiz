@@ -411,21 +411,28 @@ function completed(quiz, result, id, attempt) {
     '</h2><p class="big-score">' + result.score + '<span> / 10</span></p><p>你答对了 ' + result.score +
     ' 道题，正确率 ' + Math.round(result.score / quiz.questions.length * 100) + '%。</p><div class="result-marks">' + result.marks.map((correct, i) =>
       '<span class="mark' + (correct ? '' : ' wrong') + '">第 ' + (i + 1) + ' 题 ' + (correct ? '✓' : '×') + '</span>').join('') +
-    '</div></div>' + (attempt ? '<section class="card"><h2>默契排行榜</h2><div id="leaderboard" aria-live="polite"></div>' +
+    '</div></div>' + (attempt ? '<section class="card"><h2>正确答案</h2><div id="answer-review" aria-live="polite">正在加载答案…</div></section>' +
+      '<section class="card"><h2>默契排行榜</h2><div id="leaderboard" aria-live="polite"></div>' +
       '<button class="button secondary" type="button" id="refresh-board">刷新排名</button></section>' : '') +
     '<a class="button" href="/#editor">我也来出题</a></section>');
   if (!attempt) return;
   const board = app.querySelector('#leaderboard');
+  const reviewBox = app.querySelector('#answer-review');
   const refresh = app.querySelector('#refresh-board');
   async function loadBoard() {
     refresh.disabled = true;
     board.textContent = '正在加载排名…';
     try {
-      const { entries, total } = await api('/' + encodeURIComponent(id) + '/leaderboard', { body: { attempt } });
+      const { entries, total, review } = await api('/' + encodeURIComponent(id) + '/leaderboard', { body: { attempt } });
       board.innerHTML = '<ul class="leaderboard">' + ranked(entries, total).map((item) =>
         '<li><strong>第 ' + item.rank + ' 名</strong><span>' + escape(item.name) + '</span><strong>' + item.accuracy + '%</strong></li>').join('') + '</ul>';
+      reviewBox.innerHTML = '<ol class="review break">' + quiz.questions.map((question, i) =>
+        '<li><strong>' + escape(question.prompt) + '</strong><br><span class="mark' + (review.marks[i] ? '' : ' wrong') + '">' +
+        (review.marks[i] ? '答对' : '答错') + '</span> 你的答案：' + escape(answerText(question, review.answers[i])) +
+        '<br>正确答案：<strong>' + escape(answerText(question, review.correctAnswers[i])) + '</strong></li>').join('') + '</ol>';
     } catch (failure) {
       board.textContent = failure.message;
+      if (!reviewBox.querySelector('ol')) reviewBox.textContent = '答案暂时无法加载，请点「刷新排名」重试。';
     } finally {
       refresh.disabled = false;
     }

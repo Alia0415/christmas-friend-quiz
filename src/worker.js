@@ -62,7 +62,7 @@ function sqlStore(db, dialect) {
   return {
     create: (id, secretHash, title, author, questions) => db.prepare('INSERT INTO quizzes VALUES (?, ?, ?, ?, ?)').bind(id, secretHash, title, author, questions).run(),
     quiz: (id) => db.prepare('SELECT * FROM quizzes WHERE id = ?').bind(id).first(),
-    attempt: (id, attempt) => db.prepare('SELECT score, marks FROM submissions WHERE quiz_id = ? AND attempt_id = ?').bind(id, attempt).first(),
+    attempt: (id, attempt) => db.prepare('SELECT score, marks, answers FROM submissions WHERE quiz_id = ? AND attempt_id = ?').bind(id, attempt).first(),
     async submit(id, attempt, name, answers, marks, score, createdAt) {
       await db.prepare('INSERT INTO submissions VALUES (?, ?, ?, ?, ?, ?, ?) ' + conflict)
         .bind(id, attempt, name, answers, marks, score, createdAt).run();
@@ -137,7 +137,15 @@ async function api(request, store, path) {
     const submission = await store.attempt(id, attempt);
     if (!submission) return problem('提交答案后即可查看排行榜。', 403);
     const results = await store.list(id, false);
-    return json({ entries: results.map(({ name, score }) => ({ name, score })), total: questions.length });
+    return json({
+      entries: results.map(({ name, score }) => ({ name, score })),
+      total: questions.length,
+      review: {
+        answers: JSON.parse(submission.answers),
+        marks: JSON.parse(submission.marks),
+        correctAnswers: questions.map((question) => question.answer),
+      },
+    });
   }
   if (action === 'results' && request.method === 'GET') {
     const secret = request.headers.get('Authorization')?.replace(/^Bearer /, '');
