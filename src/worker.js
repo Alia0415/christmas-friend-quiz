@@ -1,4 +1,11 @@
-const mime = { 'index.html': 'text/html', 'style.css': 'text/css', 'app.js': 'text/javascript', 'qrcode.mjs': 'text/javascript' };
+const mime = {
+  'index.html': 'text/html',
+  'style.css': 'text/css',
+  'app.js': 'text/javascript',
+  'sfx.js': 'text/javascript',
+  'tree-card.js': 'text/javascript',
+  'qrcode.mjs': 'text/javascript',
+};
 const images = { 'winter-tree.jpg': 'image/jpeg', 'snow-village.jpg': 'image/jpeg', 'invite-art.jpg': 'image/jpeg', 'grain.png': 'image/png' };
 let musicBytes;
 
@@ -52,7 +59,7 @@ async function readBody(request) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > 30000) {
+    if (size > 45000) {
       await reader.cancel();
       return null;
     }
@@ -92,6 +99,8 @@ async function createQuiz(store, input) {
     const prompt = text(item?.prompt, 160);
     const options = Array.isArray(item?.options) ? item.options.map((option) => text(option, 80)) : [];
     const answer = item?.answer;
+    const rawNote = typeof item?.note === 'string' ? item.note.trim() : '';
+    if (rawNote.length > 120) return problem('第 ' + (index + 1) + ' 题的悄悄话最多 120 字。');
     const valid = options.length === 4 && options.every(Boolean) &&
       new Set(options.map(normalized)).size === 4 && Number.isInteger(answer) && answer >= 0 && answer < options.length;
     if (!prompt || !valid) return problem('请检查第 ' + (index + 1) + ' 题的题干、选项和正确答案。');
@@ -100,7 +109,7 @@ async function createQuiz(store, input) {
       return problem('第 ' + (index + 1) + ' 题和第 ' + usedQuestions.get(key) + ' 题重复了，请换一道。');
     }
     usedQuestions.set(key, index + 1);
-    questions.push({ prompt, options, answer });
+    questions.push(rawNote ? { prompt, options, answer, note: rawNote } : { prompt, options, answer });
   }
   const id = crypto.randomUUID();
   const secret = crypto.randomUUID();
@@ -129,17 +138,49 @@ async function submit(store, id, questions, input) {
   return json({ score: saved.score, marks: JSON.parse(saved.marks) });
 }
 
+function openGift(questions, input) {
+  const index = input?.index;
+  if (!Number.isInteger(index) || index < 0 || index >= questions.length) {
+    return problem('找不到对应的圣诞礼盒。');
+  }
+  const question = questions[index];
+  const optionCount = question.options.length;
+  const answer = optionCount ? input?.answer : text(input?.answer, 100);
+  const valid = optionCount
+    ? Number.isInteger(answer) && answer >= 0 && answer < optionCount
+    : Boolean(answer);
+  if (!valid) return problem('请先选择或填写你的答案。');
+  const correct = optionCount
+    ? answer === question.answer
+    : normalized(answer) === normalized(question.answer);
+  return json({
+    index,
+    correct,
+    correctAnswer: question.answer,
+    note: question.note || '',
+  });
+}
+
 async function api(request, store, path) {
   if (path === '/api/quizzes' && request.method === 'POST') return createQuiz(store, await readBody(request));
-  const [, id, action] = path.match(/^\/api\/quizzes\/([^/]+)(?:\/(results|submit|leaderboard))?$/) || [];
+  const [, id, action] = path.match(/^\/api\/quizzes\/([^/]+)(?:\/(results|submit|leaderboard|open))?$/) || [];
   if (!isId(id)) return problem('找不到这份问卷。', 404);
   const row = await store.quiz(id);
   if (!row) return problem('找不到这份问卷。', 404);
   const questions = JSON.parse(row.questions);
   const { title, author } = row;
   if (!action && request.method === 'GET') {
-    return json({ title, author, questions: questions.map(({ prompt, options }) => ({ prompt, options })) });
+    return json({
+      title,
+      author,
+      questions: questions.map(({ prompt, options, note }) => ({
+        prompt,
+        options,
+        hasNote: Boolean(note),
+      })),
+    });
   }
+  if (action === 'open' && request.method === 'POST') return openGift(questions, await readBody(request));
   if (action === 'submit' && request.method === 'POST') return submit(store, id, questions, await readBody(request));
   if (action === 'leaderboard' && request.method === 'POST') {
     const attempt = (await readBody(request))?.attempt;
@@ -154,6 +195,7 @@ async function api(request, store, path) {
         answers: JSON.parse(submission.answers),
         marks: JSON.parse(submission.marks),
         correctAnswers: questions.map((question) => question.answer),
+        notes: questions.map((question) => question.note || ''),
       },
     });
   }
