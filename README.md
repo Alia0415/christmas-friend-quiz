@@ -28,11 +28,22 @@
     <th>成绩与答案</th>
   </tr>
   <tr>
-    <td><img src="docs/images/editor.png" width="270" alt="手机端编辑题目、选项与正确答案"></td>
-    <td><img src="docs/images/play.png" width="270" alt="手机端逐关答题"></td>
-    <td><img src="docs/images/results.png" width="270" alt="分数、逐题答案和排行榜"></td>
+    <td align="center" valign="top"><img src="docs/images/editor.png" width="250" height="541" alt="手机端编辑题目、选项与正确答案"></td>
+    <td align="center" valign="top"><img src="docs/images/play.png" width="250" height="541" alt="手机端逐关答题"></td>
+    <td align="center" valign="top"><img src="docs/images/results-preview.png" width="250" height="541" alt="分数与逐题答案预览"></td>
   </tr>
 </table>
+
+<details>
+<summary>查看完整成绩与排行榜</summary>
+
+<p align="center">
+  <img src="docs/images/results.png" width="390" alt="完整成绩、逐题答案和排行榜">
+</p>
+
+</details>
+
+### 圣诞邀请卡
 
 <p align="center">
   <img src="docs/images/invitation.png" width="360" alt="圣诞树与雪人主题二维码邀请卡">
