@@ -3,30 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d221b">
-  <meta name="description" content="把十道关于你的问题与悄悄话包进圣诞倒数盲盒，邀请好友逐盒拆封、点亮专属圣诞树。">
-  <title>圣诞默契局 · 倒数礼盒桌游</title>
-  <link rel="stylesheet" href="/style.css?v=16">
-  <script type="module" src="/app.js?v=25"></script>
+  <meta name="theme-color" content="#1e3668">
+  <meta name="description" content="把十道关于你的小问题与悄悄话藏进雪夜油画倒数盲盒，邀请好友逐盒拆封、点亮专属油画圣诞树。">
+  <title>圣诞默契局 · 雪夜油画盲盒</title>
+  <link rel="stylesheet" href="/style.css?v=29">
+  <script type="module" src="/app.js?v=37"></script>
 </head>
-<body>
+<body data-scene="home">
   <div class="snowfall" aria-hidden="true"></div>
   <div class="sparkle-layer" aria-hidden="true"></div>
   <header class="site-header">
-    <a class="brand" href="/" aria-label="圣诞默契局首页"><span aria-hidden="true">✦</span> 圣诞默契局</a>
+    <a class="brand" href="/" aria-label="圣诞默契局首页"><span class="brand-star" aria-hidden="true">✦</span> 圣诞默契局</a>
     <div class="header-actions">
-      <button class="nav-link sfx-toggle" type="button" aria-label="游戏音效" aria-pressed="true" hidden>
-        <span aria-hidden="true">🔔</span> 音效开
+      <button class="nav-link icon-btn sfx-toggle" type="button" aria-label="切换游戏音效" title="游戏音效" aria-pressed="true" hidden>
+        <span aria-hidden="true">🔔</span>
       </button>
-      <button class="nav-link music-toggle" type="button" aria-label="背景音乐" aria-pressed="false" hidden>
-        <span aria-hidden="true">♫</span> 音乐
+      <button class="nav-link icon-btn music-toggle" type="button" aria-label="播放或暂停背景音乐" title="背景音乐" aria-pressed="false" hidden>
+        <span aria-hidden="true">♫</span>
       </button>
-      <a class="nav-link" href="/?mine">我的礼盒</a>
+      <a class="nav-link pill-btn" href="/?mine">我的礼盒</a>
     </div>
   </header>
-  <main id="app" class="shell"><p role="status">正在布置圣诞桌游…</p></main>
+  <main id="app" class="shell"><p class="loading-status" role="status">正在展开雪夜油画…</p></main>
   <audio id="background-music" preload="metadata" loop src="/silent-night.mp3?v=2"></audio>
-  <footer>圣诞默契局 <span aria-hidden="true">✧</span> 复古圣诞倒数盲盒桌游
+  <footer>圣诞默契局 <span aria-hidden="true">✧</span> 平安夜油画盲盒小游戏
     <small>配乐 <a href="https://commons.wikimedia.org/wiki/File:Silent_Night_(ISRC_USUAN1100075).mp3">Silent Night · Kevin MacLeod (Incompetech)</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></small>
     <small>网页配乐版经音量调整和压缩。</small>
   </footer>

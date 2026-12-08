@@ -1,22 +1,34 @@
-import { sfx } from './sfx.js?v=2';
-import { drawTreeKeepsakeCard, getTitleInfo, renderMiniTreeSvg } from './tree-card.js?v=2';
+import { sfx } from './sfx.js?v=3';
+import { drawTreeKeepsakeCard, getTitleInfo, renderOilTreeWidget } from './tree-card.js?v=5';
 
 const app = document.querySelector('#app');
 const sparkleLayer = document.querySelector('.sparkle-layer');
 const letters = ['A', 'B', 'C', 'D'];
 
 const GIFT_THEMES = [
-  { key: 'crimson-stripe', icon: '🎁', label: '红绒条纹盒' },
-  { key: 'pine-plaid', icon: '🎄', label: '松针格纹盒' },
-  { key: 'starry-navy', icon: '🌟', label: '星夜丝绒盒' },
-  { key: 'gold-argyle', icon: '🔔', label: '金箔菱格盒' },
-  { key: 'berry-velvet', icon: '🍒', label: '冬青浆果盒' },
-  { key: 'ginger-check', icon: '🍪', label: '姜饼暖棕盒' },
-  { key: 'frost-lattice', icon: '❄️', label: '雪晶冰蓝盒' },
-  { key: 'burgundy-seal', icon: '🕯️', label: '烛光酒红盒' },
-  { key: 'holly-emerald', icon: '🎀', label: '翡翠缎带盒' },
-  { key: 'midnight-gold', icon: '✨', label: '平安金星盒' },
+  { key: 'bakery-win', label: '雪夜姜饼屋', wrap: '肉桂格纹礼盒', prize: '糖霜姜饼屋', prizeImg: '/prizes/cookie-house.png' },
+  { key: 'market-car', label: '雪夜旋转木马', wrap: '玫瑰缎带帽盒', prize: '旋转木马摆件', prizeImg: '/prizes/carousel-horse.png' },
+  { key: 'bridge-tram', label: '雪桥红电车', wrap: '铜铃星纹长盒', prize: '红色小电车', prizeImg: '/prizes/red-tram.png' },
+  { key: 'moon-roof', label: '满月雪顶夜', wrap: '银月星图圆盒', prize: '银月挂饰', prizeImg: '/prizes/moon-charm.png' },
+  { key: 'warm-street', label: '暖灯面包街', wrap: '香橙牛皮纸包', prize: '圣诞金铃', prizeImg: '/prizes/gold-bell.png' },
+  { key: 'ginger-boy', label: '油画姜饼人', wrap: '初雪绒球礼盒', prize: '糖霜姜饼人', prizeImg: '/oil-gingerbread.png' },
+  { key: 'candy-cane', label: '薄荷拐杖糖', wrap: '薄荷糖果礼盒', prize: '冬青拐杖糖', prizeImg: '/oil-candycane.png' },
+  { key: 'pine-wreath', label: '雪松圣诞环', wrap: '冬青火漆礼盒', prize: '冬青花环', prizeImg: '/oil-wreath.png' },
+  { key: 'brass-lamp', label: '雪夜古铜灯', wrap: '紫绒流苏八角盒', prize: '黄铜提灯', prizeImg: '/oil-lantern.png' },
+  { key: 'star-tree', label: '星光圣诞树', wrap: '金星蓝缎礼盒', prize: '星顶圣诞树', prizeImg: '/oil-tree.png' },
 ];
+
+const HOLLY_SVG =
+  '<svg class="holly-sprig" viewBox="0 0 64 52" aria-hidden="true">' +
+    '<path d="M12 18 C22 10 34 10 44 16 C35 22 25 26 12 18 Z" fill="#2c6343" stroke="#1b422b" stroke-width="1.4"/>' +
+    '<path d="M14 22 C18 33 26 42 36 46 C26 44 16 38 14 22 Z" fill="#3a7953" stroke="#1b422b" stroke-width="1.4"/>' +
+    '<path d="M10 18 C22 17 34 19 42 28 C30 28 19 25 10 18 Z" fill="#42855c" stroke="#1b422b" stroke-width="1.2"/>' +
+    '<circle cx="15" cy="19" r="5" fill="#c72b35" stroke="#7d141c" stroke-width="1.1"/>' +
+    '<circle cx="22" cy="24" r="4.5" fill="#d93842" stroke="#7d141c" stroke-width="1.1"/>' +
+    '<circle cx="13" cy="27" r="4.2" fill="#b7212b" stroke="#7d141c" stroke-width="1.1"/>' +
+    '<circle cx="13.8" cy="17.5" r="1.4" fill="#ffd9dc" opacity="0.8"/>' +
+    '<circle cx="21" cy="22.8" r="1.2" fill="#ffd9dc" opacity="0.8"/>' +
+  '</svg>';
 
 const examples = [
   ['我最喜欢的颜色是什么？', ['蓝色', '红色', '绿色', '紫色']],
@@ -118,6 +130,10 @@ const invitation = (id) => location.origin + '/?quiz=' + encodeURIComponent(id);
 const dashboard = (id, secret) => location.origin + '/?results=' + encodeURIComponent(id) + '#' + encodeURIComponent(secret);
 const errorSlot = '<p class="error" role="alert"></p>';
 
+function setScene(name) {
+  document.body.dataset.scene = name;
+}
+
 function rememberQuiz(quiz) {
   const quizzes = read('christmas-mine', []);
   if (quizzes.some(({ id, secret }) => id === quiz.id && secret === quiz.secret)) return true;
@@ -126,19 +142,19 @@ function rememberQuiz(quiz) {
 
 function addSnow() {
   const snowfall = document.querySelector('.snowfall');
-  const count = window.matchMedia('(max-width: 650px)').matches ? 26 : 48;
+  const count = window.matchMedia('(max-width: 650px)').matches ? 28 : 52;
   const flakes = document.createDocumentFragment();
   for (let index = 0; index < count; index++) {
     const flake = document.createElement('span');
     const depth = Math.random();
-    const duration = 21 - depth * 10;
+    const duration = 20 - depth * 9;
     flake.className = 'snowflake';
     flake.style.setProperty('--left', Math.random() * 100 + '%');
-    flake.style.setProperty('--size', 1.2 + depth * 3 + 'px');
-    flake.style.setProperty('--opacity', 0.16 + depth * 0.42);
+    flake.style.setProperty('--size', 1.6 + depth * 3.4 + 'px');
+    flake.style.setProperty('--opacity', 0.22 + depth * 0.52);
     flake.style.setProperty('--duration', duration + 's');
     flake.style.setProperty('--delay', -Math.random() * duration + 's');
-    flake.style.setProperty('--drift', 12 + depth * 44 + 'px');
+    flake.style.setProperty('--drift', 14 + depth * 44 + 'px');
     flakes.append(flake);
   }
   snowfall.append(flakes);
@@ -151,13 +167,13 @@ function burstSparkles(originEl, tone = 'gold') {
   const cy = rect ? rect.top + rect.height / 2 : window.innerHeight * 0.42;
   const glyphs = tone === 'gold' ? ['✦', '✧', '★', '❄', '•'] : ['❄', '✧', '•'];
   const colors = tone === 'gold'
-    ? ['#ffe29a', '#f5b857', '#ff7b82', '#fff6dc', '#7be3b3']
-    : ['#d5ecff', '#9ec7e5', '#ffffff'];
-  const count = tone === 'gold' ? 20 : 10;
+    ? ['#ffe49e', '#f5b857', '#ff8c8c', '#fff8e3', '#a6d9a8']
+    : ['#d5e6ff', '#9cb8e8', '#ffffff'];
+  const count = tone === 'gold' ? 22 : 12;
   for (let i = 0; i < count; i++) {
     const node = document.createElement('span');
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-    const dist = 46 + Math.random() * 110;
+    const dist = 48 + Math.random() * 115;
     node.className = 'sparkle-particle';
     node.textContent = glyphs[i % glyphs.length];
     node.style.left = cx + 'px';
@@ -178,7 +194,9 @@ function wireSfxToggle() {
   function sync() {
     const on = sfx.isEnabled();
     button.setAttribute('aria-pressed', String(on));
-    button.innerHTML = '<span aria-hidden="true">' + (on ? '🔔' : '🔕') + '</span> ' + (on ? '音效开' : '已静音');
+    button.setAttribute('aria-label', on ? '关闭游戏音效' : '开启游戏音效');
+    button.title = on ? '音效已开启' : '音效已静音';
+    button.innerHTML = '<span aria-hidden="true">' + (on ? '🔔' : '🔕') + '</span>';
   }
   sync();
   button.addEventListener('click', () => {
@@ -194,16 +212,18 @@ function wireMusic() {
 
   function display(playing, label) {
     button.setAttribute('aria-pressed', String(playing));
-    button.lastChild.textContent = ' ' + label;
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.innerHTML = '<span aria-hidden="true">' + (playing ? '♫' : '♪') + '</span>';
   }
 
   function start() {
     if (!music.paused) return;
     if (music.error) music.load();
-    display(false, '载入中');
+    display(false, '正在载入音乐');
     void music.play().catch((error) => {
-      if (error.name === 'NotAllowedError') display(false, '音乐');
-      else if (error.name !== 'AbortError') display(false, '重试');
+      if (error.name === 'NotAllowedError') display(false, '播放背景音乐');
+      else if (error.name !== 'AbortError') display(false, '重试背景音乐');
     });
   }
 
@@ -212,12 +232,12 @@ function wireMusic() {
   }
 
   music.addEventListener('playing', () => {
-    display(true, '暂停');
+    display(true, '暂停背景音乐');
     document.removeEventListener('click', startAfterInteraction);
     document.removeEventListener('keydown', startAfterInteraction);
   });
-  music.addEventListener('pause', () => display(false, '音乐'));
-  music.addEventListener('error', () => display(false, '重试'));
+  music.addEventListener('pause', () => display(false, '播放背景音乐'));
+  music.addEventListener('error', () => display(false, '重试背景音乐'));
   button.addEventListener('click', () => {
     const enable = music.paused;
     save('christmas-music', enable);
@@ -282,21 +302,68 @@ function isQuestionReady(q) {
   return unique.size === 4 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < 4;
 }
 
+function tileImage(theme, opened) {
+  return (opened ? '/oil-covers/' : '/gift-wraps/') + theme.key + '.jpg';
+}
+
+function showGiftPrize(theme, streak = 1) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'gift-prize';
+  dialog.setAttribute('aria-labelledby', 'gift-prize-name');
+  dialog.setAttribute('aria-describedby', 'gift-prize-caption');
+  dialog.innerHTML =
+    (streak >= 2 ? '<p class="prize-streak">🔥 ' + streak + ' 连默契加成！</p>' : '') +
+    '<p class="prize-caption" id="gift-prize-caption">✦ 恭喜你获得了 ✦</p>' +
+    '<h2 id="gift-prize-name" class="hand-font">' + theme.prize + '</h2>' +
+    '<div class="prize-stage" aria-hidden="true">' +
+      '<div class="prize-rays"></div>' +
+      '<div class="prize-halo"></div>' +
+      '<img class="prize-object" src="' + theme.prizeImg + '" alt="">' +
+      '<span class="prize-spark spark-left">✦</span>' +
+      '<span class="prize-spark spark-right">✧</span>' +
+      '<span class="prize-spark spark-top">★</span>' +
+    '</div>' +
+    '<p class="prize-unlock-note">同时解锁油画插画「' + theme.label + '」</p>' +
+    '<button type="button" class="button wax-notched" autofocus>收下礼物 ✦</button>';
+  app.append(dialog);
+  const button = dialog.querySelector('button');
+  const dismiss = () => {
+    dialog.remove();
+    app.querySelector('#open-next, #finish-card')?.focus({ preventScroll: true });
+  };
+  dialog.addEventListener('close', dismiss, { once: true });
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) {
+      sfx.tap();
+      if (dialog.close) dialog.close();
+      else dismiss();
+    }
+  });
+  button.addEventListener('click', () => {
+    sfx.tap();
+    if (dialog.close) dialog.close();
+    else dismiss();
+  });
+  if (dialog.showModal) dialog.showModal();
+  else { dialog.setAttribute('open', ''); button.focus(); }
+  dialog.querySelector('.prize-object').decode().catch(() => {}).then(() => dialog.classList.add('prize-ready'));
+}
+
 function editorQuestion(index, question = {}) {
   const n = index + 1;
   const theme = GIFT_THEMES[index % GIFT_THEMES.length];
   const options = typeof question.answer === 'string' ? [question.answer] : question.options;
   const note = question.note || '';
   return '<fieldset hidden class="parchment-card editor-question game-card">' +
-    '<div class="card-stamp-bar"><span class="stamp-tag">GIFT NO.' + pad2(n) + ' · ' + theme.icon + ' ' + theme.label + '</span>' +
-    '<span class="stamp-sub">四选一礼盒</span></div>' +
+    '<div class="card-stamp-bar"><span class="stamp-tag">NO.' + pad2(n) + ' · ' + theme.label + '</span>' +
+    '<span class="stamp-sub">四选一油画盲盒</span></div>' +
     '<div class="example-row">' +
-      '<label class="field example-picker">从题库挑一题<select data-example="' + n + '">' +
+      '<label class="field example-picker">从 70 道题库挑一题<select data-example="' + n + '">' +
         '<option value="">选择后填入题目与四个选项…</option>' + exampleOptions + '</select></label>' +
       '<button class="button brass random-example-btn" type="button" data-random-example="' + n + '" title="随机抽一道未使用的题目">🎲 盲盒抽题</button>' +
     '</div>' +
     '<label class="field">礼盒题目<input required maxlength="160" name="q' + n + '" value="' + escape(question.prompt) + '" placeholder="写下你想考考好友的问题"></label>' +
-    '<p class="hint parchment-hint">填好四个选项，再点击左侧字母牌设为正确答案。</p>' +
+    '<p class="hint parchment-hint">填好四个选项，再点选左侧字母牌设为正确答案。</p>' +
     '<div class="choices options">' + letters.map((letter, i) =>
       '<div class="option">' +
         '<input required type="radio" name="key' + n + '" value="' + i + '" aria-label="选项 ' + letter + ' 为正确答案"' +
@@ -307,7 +374,7 @@ function editorQuestion(index, question = {}) {
     '</div>' +
     '<div class="whisper-editor-box">' +
       '<label class="field"><span>💌 藏进盒底的悄悄话 / 吐槽彩蛋 <em class="optional-tag">选填 · 拆盒后弹出</em></span>' +
-      '<input maxlength="120" name="note' + n + '" value="' + escape(note) + '" placeholder="例如：答错了罚请一杯热红酒！/ 我就知道你记得！"></label>' +
+      '<input maxlength="120" name="note' + n + '" value="' + escape(note) + '" placeholder="例如：冬夜一定要喝热可可，猜中了下次一起喝～"></label>' +
     '</div>' +
   '</fieldset>';
 }
@@ -346,48 +413,50 @@ function draftFrom(fields) {
 function home() {
   const draft = read('christmas-draft', {});
   show(
-    '<section class="hero">' +
-      '<div class="hero-copy">' +
-        '<p class="eyebrow">平安夜复古桌游 · 10 格倒数盲盒</p>' +
-        '<h1>圣诞默契局</h1>' +
-        '<p>把十个关于你的小问题与悄悄话，亲手封进十个圣诞盲盒。邀好友逐盒拆封、点亮专属圣诞树！</p>' +
-        '<div class="hero-cta">' +
-          '<a class="button wax-btn" href="#editor">包装我的圣诞礼盒 <span aria-hidden="true">✦</span></a>' +
+    '<section class="hero-oil">' +
+      '<div class="hero-oil-frame">' +
+        '<div class="hero-oil-art" aria-hidden="true"></div>' +
+        '<div class="hero-oil-mist">' +
+          '<p class="hero-eyebrow">✦ 平安夜油画盲盒 · 好友默契局 ✦</p>' +
+          '<h1>圣诞默契局</h1>' +
+          '<p class="hero-sub">把十个小问题与悄悄话，藏进雪夜十格油画盲盒</p>' +
+          '<div class="hero-cta">' +
+            '<a class="button wax-notched" href="#editor">✦ 开始包装礼盒 ✦</a>' +
+          '</div>' +
+          '<ul class="hero-pills" aria-label="玩法亮点">' +
+            '<li>🎁 十格油画盲盒</li>' +
+            '<li>💌 盒底悄悄话</li>' +
+            '<li>🎄 油画圣诞树纪念卡</li>' +
+          '</ul>' +
         '</div>' +
-        '<ul class="hero-badges" aria-label="玩法亮点">' +
-          '<li>🎁 10 格倒数礼盒自由拆</li>' +
-          '<li>💌 盒底夹带出题人悄悄话</li>' +
-          '<li>🎄 结算生成专属圣诞树纪念卡</li>' +
-        '</ul>' +
       '</div>' +
     '</section>' +
-    '<section class="editor game-shell tabletop-stage" id="editor" hidden>' +
+    '<section class="editor game-shell gallery-stage" id="editor" hidden>' +
       '<header class="tabletop-header">' +
-        '<div class="tabletop-title-group">' +
-          '<p class="eyebrow small">圣诞礼盒打包台</p>' +
-          '<h1 tabindex="-1">亲手包装十份默契盲盒</h1>' +
-        '</div>' +
+        '<p class="eyebrow small">平安夜礼盒打包台</p>' +
+        '<h1 tabindex="-1">亲手包装十份油画盲盒</h1>' +
         '<div id="editor-progress"></div>' +
       '</header>' +
       '<form novalidate>' +
         '<div class="parchment-card game-card" id="editor-setup">' +
-          '<div class="card-stamp-bar"><span class="stamp-tag">COVER · 封面封漆</span><span class="stamp-sub">10 格礼盒</span></div>' +
+          '<div class="card-stamp-bar"><span class="stamp-tag">COVER · 封箱署签</span><span class="stamp-sub">10 格油画盲盒</span></div>' +
+          '<div class="setup-mascot" aria-hidden="true"><img src="/oil-gingerbread.png" alt=""></div>' +
           '<label class="field">你的昵称<input name="author" maxlength="24" required placeholder="朋友怎么称呼你？" value="' + escape(draft.author) + '"></label>' +
           '<label class="field setup-title-field">礼盒封面标题<input name="title" maxlength="50" placeholder="你有多懂我？" value="' + escape(draft.title || '你有多懂我？') + '"></label>' +
-          '<p class="hint parchment-hint">接下来为 10 个圣诞礼盒装入题目、四个选项和正确答案，还可以顺手塞进一句拆盒后弹出的悄悄话彩蛋。</p>' +
+          '<p class="hint parchment-hint">为 10 个油画明信片盲盒装入题目、四个选项和正确答案，还可以顺手塞进一句拆盒后弹出的手写悄悄话。</p>' +
         '</div>' +
         Array.from({ length: 10 }, (_, i) => editorQuestion(i, draft.questions?.[i])).join('') +
         errorSlot +
         '<div class="actions game-actions">' +
           '<button class="button secondary" type="button" id="editor-back" hidden>上一盒</button>' +
-          '<button class="button wax-btn" type="submit">开始包装礼盒 →</button>' +
+          '<button class="button wax-notched" type="submit">开始包装礼盒 →</button>' +
         '</div>' +
       '</form>' +
     '</section>'
   );
 
   const editor = app.querySelector('#editor');
-  const hero = app.querySelector('.hero');
+  const hero = app.querySelector('.hero-oil');
   const progress = editor.querySelector('#editor-progress');
   const form = app.querySelector('form');
   const panels = [form.querySelector('#editor-setup'), ...form.querySelectorAll('.editor-question')];
@@ -398,13 +467,13 @@ function home() {
   function renderPackingRack(data) {
     if (current === 0) {
       const doneCount = data.questions.filter(isQuestionReady).length;
-      progress.innerHTML = '<p class="tabletop-subtitle">共 10 个盲盒 · 已备好 ' + doneCount + ' / 10 盒 · ' + examples.length + ' 道题库可抽</p>';
+      progress.innerHTML = '<p class="tabletop-subtitle">共 10 个油画盲盒 · 已备好 ' + doneCount + ' / 10 盒 · ' + examples.length + ' 道题库可抽</p>';
       return;
     }
     const doneCount = data.questions.filter(isQuestionReady).length;
     progress.innerHTML =
       '<div class="rack-meta"><span>正在包装 <strong>第 ' + pad2(current) + ' / 10 盒</strong></span>' +
-      '<span>已装妥 ' + doneCount + ' / 10</span></div>' +
+      '<span>已装妥 ' + doneCount + ' / 10 · <button type="button" class="rack-cover-link" data-jump="0">改封面/昵称</button></span></div>' +
       '<div class="packing-rack" role="tablist" aria-label="礼盒切换">' +
       data.questions.map((q, i) => {
         const boxStep = i + 1;
@@ -489,6 +558,7 @@ function home() {
     const editing = location.hash === '#editor';
     hero.hidden = editing;
     editor.hidden = !editing;
+    setScene(editing ? 'editor' : 'home');
     if (editing) go(current);
   }
 
@@ -559,10 +629,9 @@ function home() {
     for (let index = 0; index < current; index++) {
       if (!validate(index)) return;
     }
-    sfx.stamp();
     const quiz = await api('', { body: data });
     save('christmas-draft', {});
-    sfx.fanfare(10);
+    await playSealCeremony(quiz);
     published(quiz);
   });
 }
@@ -590,60 +659,89 @@ function wireCopy() {
   });
 }
 
-const qrPanel = '<div class="invitation-qr"><img hidden width="280" height="350" alt="圣诞邀请卡，扫码打开好友答题页">' +
+const qrPanel = '<div class="invitation-qr"><img hidden width="280" height="350" alt="圣诞油画邀请卡，扫码打开好友答题页">' +
   '<p class="hint" role="status"></p><div class="actions" hidden>' +
   '<button class="button brass" type="button" data-share-qr hidden>分享邀请卡</button>' +
-  '<a class="button secondary" download="圣诞默契局-邀请卡.png">保存邀请卡</a></div></div>';
+  '<a class="button secondary" download="圣诞默契局-油画邀请卡.png">保存邀请卡</a></div></div>';
 
 async function drawInvitationCard(qr, author) {
   const canvas = document.createElement('canvas');
   canvas.width = 900;
   canvas.height = 1125;
-  const context = canvas.getContext('2d');
-  context.fillStyle = '#12392d';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  const art = new Image();
-  art.src = '/invite-art.jpg';
-  try {
-    await art.decode();
-    context.drawImage(art, 0, 0, canvas.width, canvas.height);
-  } catch {
-    // Keep the card available when the illustration cannot load.
+  const ctx = canvas.getContext('2d');
+
+  // Rich twilight oil backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  bg.addColorStop(0, '#1e3870');
+  bg.addColorStop(0.55, '#465896');
+  bg.addColorStop(1, '#20325d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const loadImg = (src) => new Promise((resolve) => {
+    const img = new Image();
+    img.src = src;
+    img.decode().then(() => resolve(img)).catch(() => resolve(null));
+  });
+  const [scene, tree] = await Promise.all([loadImg('/oil-rooftops.jpg'), loadImg('/oil-tree.png')]);
+  if (scene) {
+    const sc = Math.max(canvas.width / scene.width, canvas.height / scene.height);
+    const dw = scene.width * sc;
+    const dh = scene.height * sc;
+    ctx.drawImage(scene, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+  }
+  const shade = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  shade.addColorStop(0, 'rgba(18, 35, 76, 0.72)');
+  shade.addColorStop(0.45, 'rgba(26, 44, 88, 0.25)');
+  shade.addColorStop(1, 'rgba(20, 32, 66, 0.84)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (tree) {
+    const th = 470;
+    const tw = Math.round((tree.width / tree.height) * th);
+    ctx.drawImage(tree, (canvas.width - tw) / 2, 224, tw, th);
   }
 
-  context.strokeStyle = '#c5a773';
-  context.lineWidth = 2;
-  context.strokeRect(30, 30, 840, 1065);
-  context.strokeStyle = '#c5a77366';
-  context.strokeRect(39, 39, 822, 1047);
-  context.textAlign = 'center';
-  context.fillStyle = '#edcb8b';
-  context.font = '26px Georgia, serif';
-  context.fillText('✦', 450, 85);
-  context.fillStyle = '#fff2d9';
-  context.font = 'bold 60px "Songti SC", SimSun, serif';
-  context.fillText('圣诞默契局', 450, 145);
-  context.fillStyle = '#f5d89e';
-  context.font = '28px "PingFang SC", "Microsoft YaHei", sans-serif';
-  context.fillText(author ? author + ' 寄来十格圣诞盲盒' : '好友圣诞盲盒挑战', 450, 184, 730);
+  ctx.strokeStyle = '#e4c27f';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(28, 28, 844, 1069);
+  ctx.strokeStyle = 'rgba(228, 194, 127, 0.45)';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(39, 39, 822, 1047);
+
+  const qrHandFont = '"Kaiti SC", "STKaiti", "KaiTi", "BiauKai", "FangSong", "Songti SC", serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fae1a5';
+  ctx.font = '26px Georgia, serif';
+  ctx.fillText('✦', 450, 86);
+  ctx.fillStyle = '#fff6e4';
+  ctx.font = 'bold 64px ' + qrHandFont;
+  ctx.fillText('圣诞默契局', 450, 150);
+  ctx.fillStyle = '#f8e3b3';
+  ctx.font = '700 30px ' + qrHandFont;
+  ctx.fillText(author ? author + ' 寄来十格雪夜油画盲盒' : '雪夜油画盲盒挑战', 450, 198, 740);
 
   const count = qr.getModuleCount();
   const margin = 4;
-  const scale = Math.floor(300 / (count + 2 * margin));
+  const scale = Math.floor(290 / (count + 2 * margin));
   const size = (count + 2 * margin) * scale;
   const left = Math.floor((canvas.width - size) / 2);
-  const top = 710;
-  context.fillStyle = '#fff';
-  context.fillRect(left, top, size, size);
-  context.fillStyle = '#000';
+  const top = 718;
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(left - 8, top - 8, size + 16, size + 16);
+  ctx.strokeStyle = '#d4af68';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(left - 8, top - 8, size + 16, size + 16);
+  ctx.fillStyle = '#18274a';
   for (let row = 0; row < count; row++) {
     for (let col = 0; col < count; col++) {
-      if (qr.isDark(row, col)) context.fillRect(left + (col + margin) * scale, top + (row + margin) * scale, scale, scale);
+      if (qr.isDark(row, col)) ctx.fillRect(left + (col + margin) * scale, top + (row + margin) * scale, scale, scale);
     }
   }
-  context.fillStyle = '#fff2d9';
-  context.font = '30px "PingFang SC", "Microsoft YaHei", sans-serif';
-  context.fillText('扫码拆开圣诞盲盒', 450, 1045);
+  ctx.fillStyle = '#fff4dc';
+  ctx.font = '700 30px ' + qrHandFont;
+  ctx.fillText('扫码拆开十格圣诞盲盒 ✦', 450, 1054);
   return canvas;
 }
 
@@ -651,7 +749,7 @@ async function showInvitationQR(id, author) {
   const panel = app.querySelector('.invitation-qr');
   if (!panel) return;
   const status = panel.querySelector('[role="status"]');
-  status.textContent = '正在印制圣诞邀请卡…';
+  status.textContent = '正在印制油画圣诞邀请卡…';
   try {
     const { default: qrcode } = await import('/qrcode.mjs');
     const qr = qrcode(0, 'M');
@@ -663,7 +761,7 @@ async function showInvitationQR(id, author) {
     const download = panel.querySelector('a');
     image.src = download.href = url;
     image.hidden = false;
-    status.textContent = '好友扫码即可拆开你的十格圣诞盲盒，也可长按图片保存。';
+    status.textContent = '好友扫码即可拆开你的十格油画盲盒，也可长按图片保存。';
     panel.querySelector('.actions').hidden = false;
 
     if (navigator.canShare && navigator.share) {
@@ -687,23 +785,102 @@ async function showInvitationQR(id, author) {
   }
 }
 
+async function playSealCeremony(quiz) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    sfx.fanfare(10);
+    return;
+  }
+
+  const duration = 2750;
+  const dialog = document.createElement('dialog');
+  if (typeof dialog.showModal !== 'function') {
+    sfx.fanfare(10);
+    return;
+  }
+
+  dialog.className = 'seal-ceremony';
+  dialog.setAttribute('aria-labelledby', 'seal-ceremony-title');
+  dialog.style.setProperty('--seal-duration', duration + 'ms');
+  dialog.innerHTML =
+    '<div class="seal-backdrop" aria-hidden="true"></div>' +
+    '<div class="seal-stage">' +
+      '<div class="seal-parcel">' +
+        '<div class="parcel-cards" aria-hidden="true">' +
+          '<span></span><span></span><span></span>' +
+        '</div>' +
+        '<div class="parcel-box">' +
+          '<span class="parcel-lid-glow" aria-hidden="true"></span>' +
+          '<span class="parcel-tag hand-font">' + escape(quiz.title || '圣诞默契局') + '</span>' +
+          '<span class="parcel-ribbon-v" aria-hidden="true"></span>' +
+          '<span class="parcel-ribbon-h" aria-hidden="true"></span>' +
+          '<img class="parcel-wreath-bg" src="/oil-wreath.png" alt="" aria-hidden="true">' +
+          '<span class="seal-shockwave" aria-hidden="true"></span>' +
+          '<span class="seal-sparkles" aria-hidden="true">' +
+            '<i>✦</i><i>✧</i><i>★</i><i>✦</i><i>✧</i><i>★</i><i>✦</i><i>✧</i>' +
+          '</span>' +
+          '<div class="ceremony-wax-seal" aria-hidden="true"><span>封箱<br>默契</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="seal-caption">' +
+        '<p class="seal-step-eyebrow">✦ ' + escape(quiz.author || '你') + ' 的圣诞盲盒 ✦</p>' +
+        '<h2 id="seal-ceremony-title" class="hand-font">正在装入十格油画盲盒…</h2>' +
+        '<div class="seal-progress" aria-hidden="true"></div>' +
+      '</div>' +
+    '</div>' +
+    '<form method="dialog"><button class="reveal-skip" autofocus>跳过动画 <span aria-hidden="true">→</span></button></form>';
+
+  document.body.append(dialog);
+  const titleEl = dialog.querySelector('#seal-ceremony-title');
+  const timers = [];
+
+  try {
+    dialog.showModal();
+    sfx.pack();
+
+    timers.push(window.setTimeout(() => {
+      if (titleEl) titleEl.textContent = '系上平安夜金丝缎带…';
+    }, 680));
+
+    timers.push(window.setTimeout(() => {
+      sfx.stamp();
+      if (titleEl) titleEl.textContent = '✦ 火漆已落印 · 盲盒封箱完成 ✦';
+    }, 1360));
+
+    timers.push(window.setTimeout(() => {
+      sfx.fanfare(10);
+    }, 1580));
+
+    await new Promise((resolve) => {
+      timers.push(window.setTimeout(() => dialog.close(), duration));
+      dialog.addEventListener('close', () => {
+        timers.forEach((t) => window.clearTimeout(t));
+        resolve();
+      }, { once: true });
+    });
+  } finally {
+    timers.forEach((t) => window.clearTimeout(t));
+    dialog.remove();
+  }
+}
+
 function published(quiz) {
+  setScene('published');
   const remembered = rememberQuiz(quiz);
   show(
-    '<section class="narrow tabletop-stage">' +
-      '<p class="eyebrow small">火漆已落印</p>' +
-      '<h1>圣诞礼盒封箱完成 ✦</h1>' +
-      '<div class="card vintage-panel">' +
+    '<section class="narrow gallery-stage">' +
+      '<div class="crest-banner"><img class="crest-wreath" src="/oil-wreath.png" alt="">' +
+      '<div><p class="eyebrow small">火漆已落印</p><h1>油画礼盒封箱完成 ✦</h1></div></div>' +
+      '<div class="card twilight-panel">' +
         '<h2>寄出好友拆盒邀请</h2>' +
         linkField('发给好友的盲盒链接', invitation(quiz.id), '复制盲盒链接') +
         qrPanel +
       '</div>' +
-      '<div class="card vintage-panel">' +
+      '<div class="card twilight-panel">' +
         '<h2>保管你的出题人钥匙</h2>' +
         linkField('出题人专属成绩链接', dashboard(quiz.id, quiz.secret), '复制成绩链接') +
         '<p class="hint">' + (remembered ? '已收入当前浏览器的「我的礼盒」。' : '当前浏览器无法保存到「我的礼盒」。') +
         ' 建议顺手存好这条链接，换设备也能随时偷看好友战绩。</p>' +
-        '<div class="actions"><a class="button wax-btn" href="' + escape(dashboard(quiz.id, quiz.secret)) + '">查看好友拆盒战绩</a></div>' +
+        '<div class="actions"><a class="button wax-notched" href="' + escape(dashboard(quiz.id, quiz.secret)) + '">查看好友拆盒战绩</a></div>' +
       '</div>' +
     '</section>'
   );
@@ -712,20 +889,24 @@ function published(quiz) {
 }
 
 function mine() {
+  setScene('mine');
   const quizzes = read('christmas-mine', []);
   show(
-    '<section class="narrow tabletop-stage">' +
-      '<p class="eyebrow small">圣诞手账档案馆</p>' +
+    '<section class="narrow gallery-stage">' +
+      '<p class="eyebrow small">雪夜手账档案馆</p>' +
       '<h1>我的圣诞礼盒</h1>' +
       (quizzes.length
         ? quizzes.map((quiz) =>
-            '<article class="card vintage-panel"><h3 class="break">' + escape(quiz.title) + '</h3>' +
+            '<article class="card twilight-panel"><h3 class="break">' + escape(quiz.title) + '</h3>' +
             (quiz.author ? '<p class="muted">出题人：' + escape(quiz.author) + '</p>' : '') +
-            '<div class="actions"><a class="button wax-btn" href="' + escape(dashboard(quiz.id, quiz.secret)) + '">查看好友战绩</a>' +
+            '<div class="actions"><a class="button wax-notched" href="' + escape(dashboard(quiz.id, quiz.secret)) + '">查看好友战绩</a>' +
             '<a class="button secondary" href="' + escape(invitation(quiz.id)) + '">打开盲盒页</a></div></article>'
           ).join('')
-        : '<div class="card vintage-panel"><p>当前浏览器里还没有已封箱的圣诞礼盒。</p><div class="actions"><a class="button wax-btn" href="/#editor">亲手包一盒 ✦</a></div></div>') +
-      '<form class="card vintage-panel">' +
+        : '<div class="card twilight-panel empty-box">' +
+            '<img class="empty-mascot" src="/oil-lantern.png" alt="">' +
+            '<p>当前浏览器里还没有已封箱的油画盲盒。</p>' +
+            '<div class="actions"><a class="button wax-notched" href="/#editor">✦ 亲手包一盒 ✦</a></div></div>') +
+      '<form class="card twilight-panel">' +
         '<h2>用专属链接找回礼盒</h2>' +
         '<label class="field">出题人专属链接<input type="url" name="management" required placeholder="粘贴封箱时复制的成绩链接"></label>' +
         '<p class="hint">换手机或换浏览器后，粘贴完整的出题人专属链接即可找回成绩入口。</p>' + errorSlot +
@@ -775,26 +956,16 @@ async function play(id) {
     result: null,
     ...previous,
   };
-  if (!Array.isArray(state.marks) || state.marks.length !== total) {
-    state.marks = Array(total).fill(null);
-  }
-  if (!Array.isArray(state.answers) || state.answers.length !== total) {
-    state.answers = Array(total).fill(null);
-  }
-  if (!Array.isArray(state.correctAnswers) || state.correctAnswers.length !== total) {
-    state.correctAnswers = Array(total).fill(null);
-  }
-  if (!Array.isArray(state.notes) || state.notes.length !== total) {
-    state.notes = Array(total).fill('');
-  }
-  if (!Array.isArray(state.openOrder)) {
-    state.openOrder = [];
-  }
+  if (!Array.isArray(state.marks) || state.marks.length !== total) state.marks = Array(total).fill(null);
+  if (!Array.isArray(state.answers) || state.answers.length !== total) state.answers = Array(total).fill(null);
+  if (!Array.isArray(state.correctAnswers) || state.correctAnswers.length !== total) state.correctAnswers = Array(total).fill(null);
+  if (!Array.isArray(state.notes) || state.notes.length !== total) state.notes = Array(total).fill('');
+  if (!Array.isArray(state.openOrder)) state.openOrder = [];
+
   if (state.result) {
     return completed(quiz, state.result, id, state.attempt, state.name);
   }
 
-  let activeBox = null;
   let busy = false;
   const noteCount = quiz.questions.filter((q) => q.hasNote).length;
 
@@ -820,9 +991,8 @@ async function play(id) {
     try {
       state.attempt ||= crypto.randomUUID();
       save(storageKey, state);
-      const finalAnswers = state.answers.map((v) => v);
       state.result = await api('/' + encodeURIComponent(id) + '/submit', {
-        body: { name: state.name, answers: finalAnswers, attempt: state.attempt },
+        body: { name: state.name, answers: state.answers, attempt: state.attempt },
       });
       save(storageKey, state);
       sfx.fanfare(state.result.score);
@@ -838,27 +1008,29 @@ async function play(id) {
   }
 
   function renderEnvelope() {
+    setScene('envelope');
     show(
-      '<section class="narrow game-shell tabletop-stage">' +
-        '<div class="envelope-hero card">' +
-          '<div class="envelope-art">' +
-            '<p class="eyebrow small">' + escape(quiz.author) + ' 寄来的圣诞密盒</p>' +
-            '<h1>' + escape(quiz.title) + '</h1>' +
-            '<div class="envelope-pills">' +
-              '<span>🎁 共 ' + total + ' 格圣诞盲盒</span>' +
-              (noteCount ? '<span>💌 内藏 ' + noteCount + ' 封悄悄话</span>' : '<span>🎄 逐盒拆封点亮圣诞树</span>') +
-            '</div>' +
+      '<section class="narrow game-shell gallery-stage">' +
+        '<div class="envelope-oil-hero">' +
+          '<img class="envelope-wreath" src="/oil-wreath.png" alt="">' +
+          '<p class="eyebrow small">' + escape(quiz.author) + ' 寄来的平安夜油画密盒</p>' +
+          '<h1>' + escape(quiz.title) + '</h1>' +
+          '<div class="envelope-pills">' +
+            '<span>🎁 共 ' + total + ' 格油画盲盒</span>' +
+            (noteCount ? '<span>💌 内藏 ' + noteCount + ' 封悄悄话</span>' : '<span>🎄 逐盒点亮专属圣诞树</span>') +
           '</div>' +
         '</div>' +
-        '<form class="parchment-card game-card envelope-form">' +
-          '<div class="card-stamp-bar"><span class="stamp-tag">SPECIAL DELIVERY · 签收</span><span class="stamp-sub">平安夜专送</span></div>' +
+        '<form class="parchment-card impasto-card game-card envelope-form">' +
+          '<span class="corner-holly is-left" aria-hidden="true">' + HOLLY_SVG + '</span>' +
+          '<span class="corner-holly is-right" aria-hidden="true">' + HOLLY_SVG + '</span>' +
+          '<div class="card-stamp-bar"><span class="stamp-tag">SPECIAL DELIVERY · 签收</span><span class="stamp-sub">平安夜雪国专送</span></div>' +
           '<label class="field">签收人昵称' +
             '<input required maxlength="24" name="name" placeholder="写下名字，让出题人知道是你" value="' + escape(state.name) + '">' +
           '</label>' +
-          '<p class="hint parchment-hint">你可以按任意顺序挑选盲盒拆开，每盒即刻揭晓对错与悄悄话；全部拆完后登上默契排行榜。</p>' +
+          '<p class="hint parchment-hint">你可以按任意顺序挑选盲盒拆开，每盒即刻翻牌揭晓答案与悄悄话；拆完十盒点亮你的专属油画圣诞树。</p>' +
           errorSlot +
           '<div class="actions game-actions">' +
-            '<button class="button wax-btn" type="submit">撕开火漆 · 打开礼盒盘 ✦</button>' +
+            '<button class="button wax-notched" type="submit">✦ 撕开火漆 · 打开盲盒盘 ✦</button>' +
           '</div>' +
         '</form>' +
       '</section>'
@@ -876,69 +1048,66 @@ async function play(id) {
   }
 
   function renderBoard() {
-    activeBox = null;
+    setScene('board');
     const opened = openedCount();
     const lit = litCount();
     const streak = calcStreak(state.openOrder, state.marks);
     const allDone = opened === total;
 
     show(
-      '<section class="board-shell tabletop-stage">' +
-        '<header class="board-hud card vintage-panel">' +
-          '<div class="hud-tree-wrap">' + renderMiniTreeSvg(state.marks) + '</div>' +
+      '<section class="board-shell gallery-stage">' +
+        '<header class="hud-canvas-card">' +
+          '<div class="hud-arch-wrap">' + renderOilTreeWidget(state.marks, { variant: 'arch' }) + '</div>' +
           '<div class="hud-info">' +
-            '<p class="eyebrow small">' + escape(quiz.author) + ' 的倒数礼盒盘</p>' +
+            '<p class="hud-author">✦ ' + escape(quiz.author) + '的圣诞盲盒盘</p>' +
             '<h1>' + escape(quiz.title) + '</h1>' +
             '<div class="hud-stats">' +
-              '<span class="stat-pill">🎁 已拆 <strong>' + opened + ' / ' + total + '</strong></span>' +
-              '<span class="stat-pill is-gold">✦ 暖光彩球 <strong>' + lit + '</strong></span>' +
-              (streak >= 2 ? '<span class="stat-pill is-streak">🔥 ' + streak + ' 连默契</span>' : '') +
+              '<span class="stat-chip">🎁 已拆 <strong>' + opened + ' / ' + total + '</strong></span>' +
+              (streak >= 2
+                ? '<span class="stat-chip is-streak">🔥 ' + streak + '连默契</span>'
+                : '<span class="stat-chip is-gold">✦ 彩球 <strong>' + lit + '</strong></span>') +
             '</div>' +
             '<div class="hud-actions">' +
               (!allDone
                 ? '<button class="button brass" type="button" id="dice-pick">🎲 摇骰子拆一盒</button>'
-                : '<button class="button wax-btn pulse-cta" type="button" id="finish-top">✦ 点亮树顶星 · 揭晓默契称号 ✦</button>') +
-              '<button class="text-link" type="button" id="edit-name">签收人：' + escape(state.name) + '（改名）</button>' +
+                : '<button class="button wax-notched pulse-cta" type="button" id="finish-top">✦ 点亮树顶星 · 揭晓称号 ✦</button>') +
+              '<button class="hud-rename" type="button" id="edit-name">签收人：' + escape(state.name) + '（改名）</button>' +
             '</div>' +
           '</div>' +
         '</header>' +
         errorSlot +
-        '<div class="advent-board" role="list" aria-label="十格圣诞倒数盲盒">' +
-          quiz.questions.map((q, idx) => {
-            const theme = GIFT_THEMES[idx % GIFT_THEMES.length];
-            const mark = state.marks[idx];
-            const isOpened = typeof mark === 'boolean';
-            const isHit = mark === true;
-            const statusClass = isOpened ? (isHit ? 'is-opened is-hit' : 'is-opened is-miss') : 'is-closed';
-            const aria = '第 ' + (idx + 1) + ' 号圣诞礼盒，' +
-              (isOpened ? (isHit ? '已拆封，默契命中' : '已拆封，差一点点') : ('未拆封' + (q.hasNote ? '，内含悄悄话' : '')));
-            return '<button type="button" role="listitem" class="gift-box wrap-' + theme.key + ' ' + statusClass +
-              '" data-box="' + idx + '" aria-label="' + aria + '">' +
-              '<span class="gift-ribbon-v" aria-hidden="true"></span>' +
-              '<span class="gift-ribbon-h" aria-hidden="true"></span>' +
-              '<span class="gift-top-row">' +
-                '<span class="gift-num">NO.' + pad2(idx + 1) + '</span>' +
-                (q.hasNote && !isOpened ? '<span class="gift-note-tag" title="含出题人悄悄话">💌 密信</span>' : '') +
-                (isOpened && state.notes[idx] ? '<span class="gift-note-tag is-read">💌 已拆</span>' : '') +
-              '</span>' +
-              '<span class="gift-center">' +
-                (isOpened
-                  ? '<span class="gift-badge" aria-hidden="true">' + (isHit ? '✦' : '❄') + '</span>' +
-                    '<strong class="gift-state">' + (isHit ? '默契命中' : '差一点点') + '</strong>' +
-                    '<span class="gift-snippet">' + escape(q.prompt) + '</span>'
-                  : '<span class="gift-emblem" aria-hidden="true">' + theme.icon + '</span>' +
-                    '<strong class="gift-state">点击拆封</strong>' +
-                    '<span class="gift-wrap-name">' + theme.label + '</span>') +
-              '</span>' +
-            '</button>';
-          }).join('') +
+        '<div class="advent-tray">' +
+          '<div class="advent-board" role="list" aria-label="十格圣诞油画倒数盲盒">' +
+            quiz.questions.map((q, idx) => {
+              const theme = GIFT_THEMES[idx % GIFT_THEMES.length];
+              const mark = state.marks[idx];
+              const isOpened = typeof mark === 'boolean';
+              const isHit = mark === true;
+              const statusClass = isOpened ? (isHit ? 'is-opened is-hit' : 'is-opened is-miss') : 'is-closed';
+              const aria = '第 ' + (idx + 1) + ' 号盲盒，' + (isOpened ? theme.label : theme.wrap) + '，' +
+                (isOpened ? (isHit ? '已获得' + theme.prize : '已拆封，差一点点') : '点击拆封' + (q.hasNote ? '，内含悄悄话' : ''));
+              const footer = isOpened
+                ? '<span class="tile-badge">' + (isHit ? '✦ 默契命中' : '❄ 差一点点') + '</span>' +
+                  (state.notes[idx] ? '<span class="tile-read-tag">💌 已拆</span>' : '') +
+                  '<span class="tile-snippet hand-font">' + escape(q.prompt) + '</span>'
+                : '<span class="tile-cta-tag">点击拆封</span>' +
+                  (q.hasNote ? '<span class="tile-wax-secret"><i>💌</i> 含密信</span>' : '');
+              return '<button type="button" class="gift-tile ' + statusClass + '" data-box="' + idx + '" aria-label="' + aria + '">' +
+                '<img class="tile-art" src="' + tileImage(theme, isOpened) + '" alt="" width="960" height="480">' +
+                '<span class="tile-top-row"><span class="tile-num">NO.' + pad2(idx + 1) + '</span>' +
+                (isOpened && isHit ? '<span class="tile-prize-chip" title="已获得 ' + theme.prize + '"><img src="' + theme.prizeImg + '" alt=""></span>' : '') +
+                '</span>' +
+                '<span class="tile-bottom-row">' + footer + '</span>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
         '</div>' +
         (allDone
-          ? '<div class="board-finale card vintage-panel">' +
-              '<p>十个圣诞盲盒已全部拆封！准备点亮树顶伯利恒之星，领取你的专属圣诞树纪念卡与排行榜席位。</p>' +
-              '<button class="button wax-btn pulse-cta" type="button" id="finish-bottom">✦ 点亮树顶星 · 领取专属圣诞树 ✦</button>' +
+          ? '<div class="board-finale card twilight-panel">' +
+              '<p>十幅雪夜油画盲盒已全部拆封！点击点亮树顶星，生成你的专属油画圣诞树纪念明信片。</p>' +
+              '<button class="button wax-notched pulse-cta" type="button" id="finish-bottom">✦ 点亮树顶星 · 领取油画纪念树 ✦</button>' +
             '</div>'
-          : '<p class="board-footnote">提示：可按任意顺序自由挑选盲盒拆开，已拆开的礼盒也可随时点击回看悄悄话。</p>') +
+          : '<p class="board-footnote">提示：可按任意顺序自由挑选盲盒，已拆封的卡片可随时点击回看悄悄话。</p>') +
       '</section>'
     );
 
@@ -998,7 +1167,7 @@ async function play(id) {
   }
 
   function renderBoxCard(index, justRevealed = false) {
-    activeBox = index;
+    setScene('card');
     const question = quiz.questions[index];
     const theme = GIFT_THEMES[index % GIFT_THEMES.length];
     const choices = question.options.length;
@@ -1011,79 +1180,95 @@ async function play(id) {
     const streak = calcStreak(state.openOrder, state.marks);
     const nextIdx = nextUnopened(index);
 
+    // Use 2x2 scalloped plaque grid for concise choices, gracefully switch to 1-col for long sentences
+    const maxOptLen = choices ? Math.max(...question.options.map((o) => Array.from(String(o || '')).length)) : 0;
+    const gridClass = maxOptLen <= 10 ? 'plaque-grid is-two-col' : 'plaque-grid is-one-col';
+
     show(
-      '<section class="narrow game-shell tabletop-stage">' +
+      '<section class="narrow game-shell gallery-stage">' +
         '<div class="card-topbar">' +
-          '<button class="nav-link back-board-btn" type="button" id="back-board">← 返回礼盒盘</button>' +
+          '<button class="nav-link pill-btn back-board-btn" type="button" id="back-board">← 返回礼盒盘</button>' +
           '<span class="topbar-progress">已拆 <strong>' + opened + ' / ' + total + '</strong> 盒</span>' +
         '</div>' +
-        '<div class="parchment-card game-card box-stage-card' +
+        '<div class="impasto-card game-card box-stage-card' +
           (justRevealed ? (isHit ? ' anim-hit' : ' anim-miss') : ' anim-unfold') + '">' +
-          '<div class="card-stamp-bar">' +
-            '<span class="stamp-tag">GIFT NO.' + pad2(index + 1) + ' · ' + theme.icon + ' ' + theme.label + '</span>' +
-            (question.hasNote && !isRevealed
-              ? '<span class="stamp-secret">💌 盒底藏有悄悄话</span>'
-              : isRevealed
-                ? '<span class="reveal-wax-pill ' + (isHit ? 'is-hit' : 'is-miss') + '">' +
-                    (isHit ? (streak >= 2 && justRevealed ? '🔥 ' + streak + '连默契！' : '✦ 默契命中') : '❄ 差一点点') +
+          '<span class="corner-holly is-left" aria-hidden="true">' + HOLLY_SVG + '</span>' +
+          '<span class="corner-holly is-right" aria-hidden="true">' + HOLLY_SVG + '</span>' +
+          '<div class="card-arch-header">' +
+            '<div class="card-arch-frame"><img class="question-art" src="' + tileImage(theme, isRevealed) + '" alt=""></div>' +
+            '<div class="arch-stamps">' +
+              '<span class="postmark-tag">NO.' + pad2(index + 1) + ' · ' + (isRevealed ? theme.label : theme.wrap) + '</span>' +
+              (isRevealed
+                ? '<span class="reveal-pill ' + (isHit ? 'is-hit' : 'is-miss') + '">' +
+                    (isHit ? (streak >= 2 && justRevealed ? '🔥 ' + streak + '连默契' : '✦ 默契命中') : '❄ 差一点点') +
                   '</span>'
-                : '<span class="stamp-sub">待落印揭晓</span>') +
+                : (question.hasNote
+                    ? '<span class="reveal-pill is-secret">💌 盒底含密信</span>'
+                    : '<span class="reveal-pill is-wait">✦ 待落印</span>')) +
+            '</div>' +
           '</div>' +
-          '<h2 class="prompt" id="prompt">' + escape(question.prompt) + '</h2>' +
+          '<h2 class="prompt hand-font" id="prompt">' + escape(question.prompt) + '</h2>' +
           (isRevealed
-            ? '<div class="revealed-choices">' +
+            ? '<div class="' + gridClass + ' is-revealed">' +
                 (choices
                   ? question.options.map((option, i) => {
                       const isCorrectOpt = i === correctAnswer;
                       const isPickedOpt = i === chosenAnswer;
                       let stateCls = '';
-                      let badge = '';
+                      let cornerMark = '';
                       if (isCorrectOpt && isPickedOpt) {
                         stateCls = 'is-correct-picked';
-                        badge = '<em class="opt-flag">✓ 你猜中了</em>';
+                        cornerMark = '<i class="plaque-seal is-hit" aria-label="猜中">✓</i>';
                       } else if (isCorrectOpt) {
                         stateCls = 'is-correct-answer';
-                        badge = '<em class="opt-flag">✦ TA 的答案</em>';
+                        cornerMark = '<i class="plaque-seal is-ta" aria-label="TA的答案">✦</i>';
                       } else if (isPickedOpt) {
                         stateCls = 'is-wrong-picked';
-                        badge = '<em class="opt-flag">你的选择</em>';
+                        cornerMark = '<i class="plaque-seal is-miss" aria-label="你的选择">×</i>';
                       }
-                      return '<div class="answer-option is-locked ' + stateCls + '">' +
-                        '<strong>' + letters[i] + '</strong><span>' + escape(option) + '</span>' + badge + '</div>';
+                      return '<div class="plaque-option is-locked ' + stateCls + '">' +
+                        cornerMark +
+                        '<span class="plaque-text hand-font">' + escape(option) + '</span>' +
+                      '</div>';
                     }).join('')
-                  : '<div class="text-reveal-box"><p>你的答案：<strong>' + escape(chosenAnswer) + '</strong></p>' +
-                    '<p>参考答案：<strong>' + escape(correctAnswer) + '</strong></p></div>') +
+                  : '<div class="text-reveal-box hand-font"><p>你的答案：<strong>' + escape(chosenAnswer) + '</strong></p>' +
+                    '<p>TA 的答案：<strong>' + escape(correctAnswer) + '</strong></p></div>') +
               '</div>' +
+              (isHit ? '<p class="earned-prize"><img src="' + theme.prizeImg + '" alt="">已获得 · ' + theme.prize + '</p>' : '') +
               (note
-                ? '<aside class="whisper-letter' + (justRevealed ? ' anim-whisper' : '') + '" aria-label="出题人的悄悄话">' +
-                    '<div class="whisper-header"><span>💌 ' + escape(quiz.author) + ' 留给你的悄悄话</span></div>' +
-                    '<p class="whisper-body">“' + escape(note) + '”</p>' +
+                ? '<aside class="whisper-slip' + (justRevealed ? ' anim-whisper' : '') + '" aria-label="出题人的悄悄话">' +
+                    '<span class="heart-wax-seal" aria-hidden="true">♥</span>' +
+                    '<div class="whisper-header">💌 ' + escape(quiz.author) + ' 留给你的悄悄话</div>' +
+                    '<p class="whisper-body hand-font">“' + escape(note) + '”</p>' +
                   '</aside>'
-                : '<p class="ornament-toast">' + (isHit
-                    ? '🎄 第 ' + (index + 1) + ' 颗暖光彩球已挂上你的圣诞树！'
-                    : '❄ 第 ' + (index + 1) + ' 颗结霜小雪球已挂上圣诞树，继续拆下一盒吧！') + '</p>') +
-              errorSlot +
-              '<div class="actions game-actions">' +
-                '<button class="button secondary" type="button" id="return-board">回礼盒盘</button>' +
-                (nextIdx >= 0
-                  ? '<button class="button wax-btn" type="button" id="open-next">继续拆第 ' + pad2(nextIdx + 1) + ' 盒 →</button>'
-                  : '<button class="button wax-btn pulse-cta" type="button" id="finish-card">✦ 点亮树顶星 · 揭晓总成绩 ✦</button>') +
-              '</div>'
+                : '<p class="ornament-toast hand-font">' + (nextIdx < 0
+                    ? (isHit ? '🎄 全部十盒已拆封！快点击下方点亮树顶星吧！' : '❄ 全部十盒已拆封！快点击下方点亮树顶星吧！')
+                    : (isHit
+                        ? '🎄 第 ' + (index + 1) + ' 颗暖光彩球已挂上你的油画圣诞树！'
+                        : '❄ 第 ' + (index + 1) + ' 颗冬夜雪花已挂上圣诞树，继续拆下一盒吧！')) + '</p>') +
+              errorSlot
             : '<form id="box-form">' +
                 (choices
-                  ? '<div class="play-choices" role="group" aria-labelledby="prompt">' +
+                  ? '<div class="' + gridClass + '" role="group" aria-labelledby="prompt">' +
                       question.options.map((option, i) =>
-                        '<label class="answer-option"><input required type="radio" name="answer" value="' + i + '">' +
-                        '<strong>' + letters[i] + '</strong><span>' + escape(option) + '</span></label>'
+                        '<label class="plaque-option">' +
+                          '<input required type="radio" name="answer" value="' + i + '">' +
+                          '<span class="plaque-text hand-font">' + escape(option) + '</span>' +
+                        '</label>'
                       ).join('') +
                     '</div>'
-                  : '<input required maxlength="100" aria-labelledby="prompt" name="answer" placeholder="输入你的答案">') +
+                  : '<input required maxlength="100" aria-labelledby="prompt" name="answer" placeholder="写下你的答案">') +
                 errorSlot +
-                '<div class="actions game-actions">' +
-                  '<button class="button secondary" type="button" id="cancel-box">先换一盒</button>' +
-                  '<button class="button wax-btn" type="submit">火漆落印 · 揭晓谜底 ✦</button>' +
-                '</div>' +
               '</form>') +
+        '</div>' +
+        '<div class="card-bottom-bar">' +
+          (isRevealed
+            ? '<button class="button frosted-light" type="button" id="return-board">回礼盒盘</button>' +
+              (nextIdx >= 0
+                ? '<button class="button wax-notched" type="button" id="open-next">继续拆第 ' + pad2(nextIdx + 1) + ' 盒 →</button>'
+                : '<button class="button wax-notched pulse-cta" type="button" id="finish-card">✦ 点亮树顶星 · 揭晓成绩 ✦</button>')
+            : '<button class="button frosted-light" type="button" id="cancel-box">先换一盒</button>' +
+              '<button class="button wax-notched" type="submit" form="box-form">火漆落印 · 揭晓谜底 ✦</button>') +
         '</div>' +
       '</section>'
     );
@@ -1118,28 +1303,47 @@ async function play(id) {
       form.addEventListener('change', (e) => {
         if (e.target.type === 'radio') sfx.tap();
       });
-      wireForm(form, async (fields) => {
-        const raw = fields.get('answer');
-        if (raw === null || (!choices && !String(raw).trim())) {
-          throw new Error(choices ? '请先选一个选项再落印哦。' : '请先写下你的答案。');
+      const externalSubmit = app.querySelector('[form="box-form"]');
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy || typeof state.marks[index] === 'boolean') return;
+        busy = true;
+        const errEl = form.querySelector('.error');
+        const navigation = app.querySelectorAll('#back-board, #cancel-box');
+        navigation.forEach(button => { button.disabled = true; });
+        if (externalSubmit) externalSubmit.disabled = true;
+        if (errEl) errEl.textContent = '';
+        try {
+          const fields = new FormData(form);
+          const raw = fields.get('answer');
+          if (raw === null || (!choices && !String(raw).trim())) {
+            throw new Error(choices ? '请先点选一块铭牌再落印哦。' : '请先写下你的答案。');
+          }
+          const answerValue = choices ? Number(raw) : String(raw).trim();
+          sfx.stamp();
+          const revealed = await api('/' + encodeURIComponent(id) + '/open', {
+            body: { index, answer: answerValue },
+          });
+          state.answers[index] = answerValue;
+          state.marks[index] = Boolean(revealed.correct);
+          state.correctAnswers[index] = revealed.correctAnswer;
+          state.notes[index] = revealed.note || '';
+          if (!state.openOrder.includes(index)) state.openOrder.push(index);
+          save(storageKey, state);
+
+          const nextStreak = calcStreak(state.openOrder, state.marks);
+          if (revealed.correct) sfx.correct(nextStreak);
+          else sfx.wrong();
+
+          renderBoxCard(index, true);
+          if (revealed.correct) showGiftPrize(theme, nextStreak);
+        } catch (failure) {
+          if (errEl) errEl.textContent = failure.message;
+        } finally {
+          busy = false;
+          navigation.forEach(button => { button.disabled = false; });
+          if (externalSubmit) externalSubmit.disabled = false;
         }
-        const answerValue = choices ? Number(raw) : String(raw).trim();
-        sfx.stamp();
-        const revealed = await api('/' + encodeURIComponent(id) + '/open', {
-          body: { index, answer: answerValue },
-        });
-        state.answers[index] = answerValue;
-        state.marks[index] = Boolean(revealed.correct);
-        state.correctAnswers[index] = revealed.correctAnswer;
-        state.notes[index] = revealed.note || '';
-        if (!state.openOrder.includes(index)) state.openOrder.push(index);
-        save(storageKey, state);
-
-        const nextStreak = calcStreak(state.openOrder, state.marks);
-        if (revealed.correct) sfx.correct(nextStreak);
-        else sfx.wrong();
-
-        renderBoxCard(index, true);
       });
     }
   }
@@ -1151,7 +1355,7 @@ async function play(id) {
 async function playResultReveal(score = 0) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const duration = 3000;
+  const duration = 2900;
   const dialog = document.createElement('dialog');
   if (typeof dialog.showModal !== 'function') return;
   const tier = getTitleInfo(score, 10);
@@ -1160,11 +1364,11 @@ async function playResultReveal(score = 0) {
   dialog.style.setProperty('--reveal-duration', duration + 'ms');
   dialog.innerHTML =
     '<div class="reveal-scene" aria-hidden="true">' +
-      '<div class="reveal-frame"><img src="/winter-tree.jpg" alt=""><span class="reveal-star"></span></div>' +
+      '<div class="reveal-frame"><img src="/oil-rooftops.jpg" alt=""><span class="reveal-star"></span></div>' +
       '<div class="reveal-bokeh"></div><div class="reveal-grain"></div>' +
     '</div>' +
     '<div class="reveal-caption">' +
-      '<p class="reveal-eyebrow">✦ 正在点亮你的专属圣诞树 ✦</p>' +
+      '<p class="reveal-eyebrow">✦ 正在点亮你的油画纪念圣诞树 ✦</p>' +
       '<h2 id="reveal-title">' + escape(tier.title) + '</h2>' +
       '<div class="reveal-progress" aria-hidden="true"></div>' +
     '</div>' +
@@ -1200,57 +1404,71 @@ function rankMedal(rank) {
 }
 
 function completed(quiz, result, id, attempt, playerName = '') {
+  setScene('results');
   const total = quiz.questions.length;
   const tier = getTitleInfo(result.score, total);
   const accuracy = Math.round((result.score / total) * 100);
 
   show(
-    '<section class="narrow game-shell tabletop-stage">' +
-      '<p class="eyebrow small">十格盲盒已全部拆封</p>' +
-      '<h1>默契纪念手账</h1>' +
-      '<div class="parchment-card score-plaque game-card">' +
-        '<div class="wax-seal-badge" aria-hidden="true"><span>' + escape(tier.stamp.slice(0, 2)) + '<br>' + escape(tier.stamp.slice(2, 4)) + '</span></div>' +
-        '<div class="plaque-tree">' + renderMiniTreeSvg(result.marks, { size: 'large' }) + '</div>' +
-        '<p class="plaque-tier">✦ ' + escape(tier.title) + ' ✦</p>' +
-        '<p class="big-score">' + result.score + '<span> / ' + total + '</span></p>' +
-        '<p class="plaque-quote">“' + escape(tier.quote) + '”</p>' +
-        '<p class="plaque-meta">' + (playerName ? '拆盒人：' + escape(playerName) + ' · ' : '') +
-          '出题人：' + escape(quiz.author) + ' · 正确率 ' + accuracy + '%</p>' +
-        '<div class="result-marks">' +
-          result.marks.map((correct, i) =>
-            '<span class="mark' + (correct ? '' : ' wrong') + '">' +
-            (correct ? '✦' : '❄') + ' 第 ' + (i + 1) + ' 盒</span>'
-          ).join('') +
-        '</div>' +
-      '</div>' +
-      '<section class="card vintage-panel keepsake-panel">' +
-        '<h2>你的专属圣诞树纪念卡</h2>' +
-        '<p class="muted">树上的 10 颗挂饰与你刚拆开的 10 个盲盒一一对应，快保存下来发给朋友炫耀吧！</p>' +
-        '<div class="keepsake-preview">' +
-          '<img id="keepsake-img" hidden width="450" height="640" alt="专属圣诞树纪念卡">' +
-          '<p class="hint" id="keepsake-status" role="status">正在手绘你的专属圣诞树…</p>' +
-          '<div class="actions" id="keepsake-actions" hidden>' +
-            '<button class="button brass" type="button" id="share-keepsake" hidden>分享纪念卡 ✦</button>' +
-            '<a class="button wax-btn" id="download-keepsake" download="圣诞默契局-专属圣诞树.png">保存专属圣诞树卡</a>' +
+    '<section class="narrow game-shell gallery-stage results-stage">' +
+      '<h1 class="sr-only">圣诞默契结算纪念卡</h1>' +
+      '<div class="keepsake-hero-wrap">' +
+        '<div id="keepsake-live" class="gallery-postcard game-card">' +
+          '<div class="postcard-art-window">' +
+            '<p class="postcard-caption">✦ 圣诞默契局 · 雪夜油画纪念树 ✦</p>' +
+            renderOilTreeWidget(result.marks, { variant: 'poster' }) +
           '</div>' +
+          '<div class="postcard-seam-seal" aria-hidden="true"><span>' + escape(tier.stamp.slice(0, 2)) + '<br>' + escape(tier.stamp.slice(2, 4)) + '</span></div>' +
+          '<div class="postcard-plaque">' +
+            '<p class="big-score">' + result.score + '<span> / ' + total + '</span></p>' +
+            '<p class="plaque-tier hand-font">✦ ' + escape(tier.title) + ' ✦</p>' +
+            '<p class="plaque-quote hand-font">“' + escape(tier.quote) + '”</p>' +
+            '<p class="plaque-meta">' + (playerName ? '拆盒人：' + escape(playerName) + ' · ' : '') +
+              '出题人：' + escape(quiz.author) + ' · 正确率 ' + accuracy + '%</p>' +
+            '<div class="ornament-dot-row" aria-label="十盒成绩总览">' +
+              result.marks.map((hit, i) =>
+                '<span class="dot-item ' + (hit ? 'is-hit' : 'is-miss') + '" title="第 ' + (i + 1) + ' 盒：' + (hit ? '命中' : '错过') + '">' +
+                (hit ? '★' : '❄') + '</span>'
+              ).join('') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<img id="keepsake-img" class="keepsake-canvas-img" hidden width="450" height="660" alt="专属油画圣诞树纪念明信片，长按即可保存">' +
+      '</div>' +
+      '<p class="keepsake-tip" id="keepsake-status" role="status">正在渲染高清油画明信片…</p>' +
+      '<div class="results-cta-row">' +
+        '<a class="button wax-notched" id="download-keepsake" download="圣诞默契局-油画圣诞树纪念卡.png" aria-disabled="true">保存油画纪念卡 ✦</a>' +
+        '<button class="button frosted-twilight" type="button" id="share-keepsake">分享给好友</button>' +
+      '</div>' +
+      '<section class="card twilight-panel prize-cabinet">' +
+        '<h2>🎁 圣诞藏品柜（' + result.marks.filter(Boolean).length + ' / ' + total + '）</h2>' +
+        '<div class="cabinet-grid">' +
+          quiz.questions.map((_, i) => {
+            const theme = GIFT_THEMES[i % GIFT_THEMES.length];
+            const won = result.marks[i] === true;
+            return '<div class="cabinet-item ' + (won ? 'is-won' : 'is-locked') + '">' +
+              '<div class="cabinet-thumb"><img src="' + theme.prizeImg + '" alt="' + (won ? theme.prize : '未解锁藏品') + '"></div>' +
+              '<span class="cabinet-name">' + (won ? theme.prize : '待解锁') + '</span>' +
+            '</div>';
+          }).join('') +
         '</div>' +
       '</section>' +
       (attempt
-        ? '<section class="card vintage-panel"><h2>十盒谜底与悄悄话复盘</h2><div id="answer-review" aria-live="polite">正在展开手账…</div></section>' +
-          '<section class="card vintage-panel"><h2>圣诞默契排行榜</h2><div id="leaderboard" aria-live="polite"></div>' +
-          '<button class="button secondary" type="button" id="refresh-board">刷新排名</button></section>'
+        ? '<section class="card twilight-panel"><h2>✦ 圣诞默契排行榜 ✦</h2><div id="leaderboard" aria-live="polite"></div>' +
+            '<div class="actions"><button class="button secondary" type="button" id="refresh-board">刷新排名</button></div></section>' +
+          '<section class="card twilight-panel"><h2>💌 十盒谜底与悄悄话复盘</h2><div id="answer-review" aria-live="polite">正在展开手账…</div></section>'
         : '') +
       '<div class="actions end-actions">' +
-        '<a class="button wax-btn" href="/#editor">我也要包一盒圣诞盲盒 ✦</a>' +
+        '<a class="button wax-notched" href="/#editor">✦ 我也要包一盒油画盲盒 ✦</a>' +
       '</div>' +
     '</section>'
   );
 
-  // Render high-res Canvas Keepsake Card
+  // Render high-res Canvas Keepsake Postcard and seamlessly present it for instant WeChat long-press saving!
   void (async () => {
+    const liveCard = app.querySelector('#keepsake-live');
     const img = app.querySelector('#keepsake-img');
     const status = app.querySelector('#keepsake-status');
-    const actions = app.querySelector('#keepsake-actions');
     const download = app.querySelector('#download-keepsake');
     const share = app.querySelector('#share-keepsake');
     try {
@@ -1264,27 +1482,36 @@ function completed(quiz, result, id, attempt, playerName = '') {
       });
       const url = canvas.toDataURL('image/png');
       img.src = download.href = url;
+      download.removeAttribute('aria-disabled');
       img.hidden = false;
-      actions.hidden = false;
-      status.textContent = '长按图片或点击下方按钮，即可保存你的圣诞树纪念卡。';
+      liveCard.hidden = true;
+      status.textContent = '长按明信片可保存发朋友圈，或点下方按钮下载';
 
-      if (navigator.canShare && navigator.share) {
-        canvas.toBlob((blob) => {
-          if (!blob) return;
-          const files = [new File([blob], download.download, { type: 'image/png' })];
-          if (!navigator.canShare({ files })) return;
-          share.hidden = false;
-          share.addEventListener('click', async () => {
-            sfx.tap();
-            try { await navigator.share({ files }); }
-            catch (error) {
-              if (error.name !== 'AbortError') status.textContent = '请先保存纪念卡图片后再转发哦。';
-            }
-          });
-        }, 'image/png');
-      }
+      let shareFile = null;
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        shareFile = new File([blob], download.download, { type: 'image/png' });
+      }, 'image/png');
+
+      share.addEventListener('click', async () => {
+        sfx.tap();
+        if (shareFile && navigator.canShare && navigator.share && navigator.canShare({ files: [shareFile] })) {
+          try {
+            await navigator.share({ files: [shareFile], title: '圣诞默契局 · ' + tier.title });
+            return;
+          } catch (error) {
+            if (error.name === 'AbortError') return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(location.origin + '/?quiz=' + encodeURIComponent(id));
+          status.textContent = '已复制盲盒链接！你也可以长按上方油画明信片保存分享给好友。';
+        } catch {
+          status.textContent = '长按上方油画明信片保存图片，即可直接转发给好友。';
+        }
+      });
     } catch {
-      status.textContent = '纪念卡绘制失败，请刷新页面重试。';
+      status.textContent = '高清图生成失败，可截屏保存上方纪念卡片。';
     }
   })();
 
@@ -1308,13 +1535,14 @@ function completed(quiz, result, id, attempt, playerName = '') {
 
       reviewBox.innerHTML = '<ol class="review break">' + quiz.questions.map((question, i) => {
         const note = review.notes?.[i] || '';
+        const theme = GIFT_THEMES[i % GIFT_THEMES.length];
         return '<li class="review-item">' +
-          '<div class="review-head"><span class="review-box-no">NO.' + pad2(i + 1) + '</span>' +
+          '<div class="review-head"><span class="review-box-no">NO.' + pad2(i + 1) + ' · ' + theme.label + '</span>' +
           '<span class="mark' + (review.marks[i] ? '' : ' wrong') + '">' + (review.marks[i] ? '✦ 命中' : '❄ 错过') + '</span></div>' +
-          '<strong class="review-prompt">' + escape(question.prompt) + '</strong>' +
+          '<strong class="review-prompt hand-font">' + escape(question.prompt) + '</strong>' +
           '<p class="review-line">你的选择：' + escape(answerText(question, review.answers[i])) + '</p>' +
           '<p class="review-line">TA 的答案：<strong>' + escape(answerText(question, review.correctAnswers[i])) + '</strong></p>' +
-          (note ? '<p class="review-whisper">💌 ' + escape(quiz.author) + ' 的悄悄话：“' + escape(note) + '”</p>' : '') +
+          (note ? '<p class="review-whisper hand-font">💌 ' + escape(quiz.author) + ' 的悄悄话：“' + escape(note) + '”</p>' : '') +
         '</li>';
       }).join('') + '</ol>';
     } catch (failure) {
@@ -1333,22 +1561,23 @@ function completed(quiz, result, id, attempt, playerName = '') {
 }
 
 async function results(id) {
+  setScene('results');
   const secret = location.hash.slice(1) || read('christmas-mine', []).find((item) => item.id === id)?.secret;
   const quiz = await api('/' + encodeURIComponent(id) + '/results', { secret });
   const remembered = rememberQuiz({ id, secret, title: quiz.title, author: quiz.author });
   show(
-    '<section class="narrow tabletop-stage">' +
+    '<section class="narrow gallery-stage">' +
       '<p class="eyebrow small">出题人战绩簿</p>' +
       '<h1>好友拆盒战绩</h1>' +
-      '<div class="card vintage-panel">' +
+      '<div class="card twilight-panel">' +
         '<h2 class="break">' + escape(quiz.title) + '</h2>' +
-        '<p class="muted">已有 ' + quiz.submissions.length + ' 位好友拆完十格盲盒</p>' +
+        '<p class="muted">已有 ' + quiz.submissions.length + ' 位好友拆完十格油画盲盒</p>' +
         (remembered ? '' : '<p class="hint">当前浏览器无法保存到「我的礼盒」，请留存出题人专属链接。</p>') +
-        '<div class="actions"><button class="button wax-btn" type="button" id="refresh">刷新战绩 ✦</button></div>' +
+        '<div class="actions"><button class="button wax-notched" type="button" id="refresh">刷新战绩 ✦</button></div>' +
         errorSlot +
       '</div>' +
-      '<div class="card vintage-panel">' +
-        '<h2>默契排行榜</h2>' +
+      '<div class="card twilight-panel">' +
+        '<h2>✦ 默契排行榜 ✦</h2>' +
         (quiz.submissions.length
           ? ranked(quiz.submissions, quiz.questions.length).map((item) => {
               const tier = getTitleInfo(item.score, quiz.questions.length);
@@ -1358,17 +1587,17 @@ async function results(id) {
                 quiz.questions.map((question, i) =>
                   '<li class="review-item"><div class="review-head"><span class="review-box-no">NO.' + pad2(i + 1) + '</span>' +
                   '<span class="mark' + (item.marks[i] ? '' : ' wrong') + '">' + (item.marks[i] ? '✦ 命中' : '❄ 错过') + '</span></div>' +
-                  '<strong class="review-prompt">' + escape(question.prompt) + '</strong>' +
+                  '<strong class="review-prompt hand-font">' + escape(question.prompt) + '</strong>' +
                   '<p class="review-line">好友选了：' + escape(answerText(question, item.answers[i])) +
                   ' · 正确答案：<strong>' + escape(answerText(question, question.answer)) + '</strong></p>' +
-                  (question.note ? '<p class="review-whisper">💌 你的悄悄话：“' + escape(question.note) + '”</p>' : '') +
+                  (question.note ? '<p class="review-whisper hand-font">💌 你的悄悄话：“' + escape(question.note) + '”</p>' : '') +
                   '</li>'
                 ).join('') + '</ol></details>';
             }).join('')
           : '<p>还没有好友拆完你的礼盒，快把邀请卡发给朋友吧！</p>') +
       '</div>' +
-      '<div class="card vintage-panel">' +
-        '<h2>再次分享盲盒邀请</h2>' +
+      '<div class="card twilight-panel">' +
+        '<h2>再次分享油画邀请卡</h2>' +
         linkField('发给好友的盲盒链接', invitation(id), '复制盲盒链接') +
         qrPanel +
       '</div>' +
@@ -1395,6 +1624,7 @@ try {
   else if (params.has('mine')) mine();
   else home();
 } catch (failure) {
-  show('<section class="narrow tabletop-stage"><div class="card vintage-panel"><h1>暂时无法打开</h1><p class="error">' +
-    escape(failure.message) + '</p><a class="button wax-btn" href="/">返回首页</a></div></section>');
+  setScene('mine');
+  show('<section class="narrow gallery-stage"><div class="card twilight-panel"><h1>暂时无法打开</h1><p class="error">' +
+    escape(failure.message) + '</p><a class="button wax-notched" href="/">返回首页</a></div></section>');
 }

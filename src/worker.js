@@ -6,7 +6,6 @@ const mime = {
   'tree-card.js': 'text/javascript',
   'qrcode.mjs': 'text/javascript',
 };
-const images = { 'winter-tree.jpg': 'image/jpeg', 'snow-village.jpg': 'image/jpeg', 'invite-art.jpg': 'image/jpeg', 'grain.png': 'image/png' };
 let musicBytes;
 
 function musicResponse(request) {
@@ -222,10 +221,11 @@ export default {
     }
     const asset = pathname === '/' ? 'index.html' : pathname.slice(1);
     if (asset === 'silent-night.mp3') return musicResponse(request);
-    if (Object.hasOwn(images, asset)) {
+    const imageType = asset.endsWith('.jpg') ? 'image/jpeg' : asset.endsWith('.png') ? 'image/png' : null;
+    if (imageType && Object.hasOwn(assets, asset)) {
       const bytes = Uint8Array.from(atob(assets[asset]), (character) => character.charCodeAt(0));
       return new Response(bytes, {
-        headers: { 'Content-Type': images[asset], 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' },
+        headers: { 'Content-Type': imageType, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' },
       });
     }
     if (!Object.hasOwn(mime, asset)) return new Response('Not found', { status: 404 });

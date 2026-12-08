@@ -166,6 +166,17 @@ export const sfx = {
     playNoise(ctx, 0.015, 0.055, 1600, 1.2, 0.035);
   },
 
+  pack() {
+    const ctx = ensureContext();
+    if (!ctx) return;
+    // Soft paper tuck + satin ribbon sweep
+    playNoise(ctx, 0, 0.14, 2100, 1.2, 0.032);
+    playBell(ctx, 523.25, 0.06, 0.34, 0.055);
+    playBell(ctx, 659.25, 0.16, 0.36, 0.06);
+    playNoise(ctx, 0.48, 0.18, 3400, 1.6, 0.03);
+    playBell(ctx, 783.99, 0.56, 0.42, 0.065);
+  },
+
   correct(streak = 1) {
     const ctx = ensureContext();
     if (!ctx) return;
